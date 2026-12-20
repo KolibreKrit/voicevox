@@ -11,22 +11,24 @@
       />
       <SingerRow :trackId="selectedTrackId" />
       <QInput
+        v-if="!hosted"
         type="number"
         :modelValue="currentBpm"
         dense
         hideBottomSpace
         outlined
         unelevated
-        label="テンポ"
+        label="Tempo"
         class="song-tempo"
         padding="0"
         @change="setBpm"
       />
       <QField
+        v-if="!hosted"
         hideBottomSpace
         dense
         class="song-time-signature-field"
-        label="拍子"
+        label="Time signature"
         stackLabel
         outlined
       >
@@ -89,6 +91,7 @@
         @click="stop"
       />
       <QBtn
+        v-if="!hosted"
         flat
         round
         size="sm"
@@ -122,8 +125,10 @@
       >
         <QIcon name="redo" size="24px" />
       </QBtn>
-      <QIcon name="volume_up" size="xs" class="song-volume-icon" />
-      <QSlider v-model.number="volume" trackSize="2px" class="song-volume" />
+      <template v-if="!hosted">
+        <QIcon name="volume_up" size="xs" class="song-volume-icon" />
+        <QSlider v-model.number="volume" trackSize="2px" class="song-volume" />
+      </template>
       <QSelect
         v-model="snapTypeSelectModel"
         :options="snapTypeSelectOptions"
@@ -133,7 +138,7 @@
         optionsDense
         hideDropdownIcon
         unelevated
-        label="スナップ"
+        label="Snap"
         transitionShow="none"
         transitionHide="none"
         class="song-snap"
@@ -163,6 +168,7 @@ import SingerRow from "@/components/Song/TrackCard/SingerRow.vue";
 import { useHotkeyManager } from "@/plugins/hotkeyPlugin";
 import type { SequencerEditTarget } from "@/store/type";
 import { UnreachableError } from "@/type/utility";
+import { hosted } from "@/svcover";
 
 const store = useStore();
 

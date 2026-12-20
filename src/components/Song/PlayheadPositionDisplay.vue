@@ -92,7 +92,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
   return [
     {
       type: "button",
-      label: "分:秒",
+      label: "Minutes:seconds",
       disabled: displayFormat.value === "MINUTES_SECONDS",
       onClick: async () => {
         contextMenu.value?.hide();
@@ -102,7 +102,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
     },
     {
       type: "button",
-      label: "小節.拍",
+      label: "Bar.beat",
       disabled: displayFormat.value === "MEASURES_BEATS",
       onClick: async () => {
         contextMenu.value?.hide();

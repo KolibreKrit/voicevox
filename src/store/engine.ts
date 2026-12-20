@@ -2,6 +2,7 @@ import type { EngineState, EngineStoreState, EngineStoreTypes } from "./type";
 import { createUILockAction } from "./ui";
 import { createPartialStore } from "./vuex";
 import { createLogger } from "@/helpers/log";
+import { hosted } from "@/svcover";
 import type { EngineManifest } from "@/openapi";
 import type { EngineId, EngineInfo } from "@/type/preload";
 import { UnreachableError } from "@/type/utility";
@@ -282,7 +283,7 @@ export const engineStore = createPartialStore<EngineStoreTypes>({
         success: result.every((r) => r.success),
         anyNewCharacters: result.some((r) => r.anyNewCharacters),
       };
-      if (mergedResult.anyNewCharacters) {
+      if (mergedResult.anyNewCharacters && !hosted) {
         void actions.SET_DIALOG_OPEN({
           isOldCharacterOrderDialogOpen: true,
         });

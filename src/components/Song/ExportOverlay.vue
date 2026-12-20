@@ -4,16 +4,14 @@
       <QSpinner color="primary" size="2.5rem" />
       <div class="q-mt-xs">
         {{
-          nowRendering
-            ? "レンダリング中・・・"
-            : `${exportingInfo.mediaName}を書き出し中・・・`
+          nowRendering ? "Singing…" : `${exportingInfo.mediaName} exporting…`
         }}
       </div>
       <!-- NOTE: 書き出しのキャンセルはレンダリング中にのみ可能 -->
       <QBtn
         v-if="nowRendering"
         padding="xs md"
-        :label="`${exportingInfo.mediaName}の書き出しをキャンセル`"
+        :label="`${exportingInfo.mediaName}: cancel export`"
         class="q-mt-sm"
         outline
         @click="cancelExport"
@@ -29,8 +27,8 @@ import { ExhaustiveError } from "@/type/utility";
 
 type ExportingInfo =
   | { nowExporting: false }
-  | { nowExporting: true; mediaName: "音声" }
-  | { nowExporting: true; mediaName: "labファイル" };
+  | { nowExporting: true; mediaName: "Audio" }
+  | { nowExporting: true; mediaName: "Lab file" };
 
 const store = useStore();
 
@@ -42,9 +40,9 @@ const exportingInfo = computed<ExportingInfo>(() => {
   if (store.state.exportState === "NOT_EXPORTING") {
     return { nowExporting: false };
   } else if (store.state.exportState === "EXPORTING_AUDIO") {
-    return { nowExporting: true, mediaName: "音声" };
+    return { nowExporting: true, mediaName: "Audio" };
   } else if (store.state.exportState === "EXPORTING_LABEL") {
-    return { nowExporting: true, mediaName: "labファイル" };
+    return { nowExporting: true, mediaName: "Lab file" };
   } else {
     throw new ExhaustiveError(store.state.exportState);
   }

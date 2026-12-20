@@ -475,7 +475,7 @@ test("COMMAND_DUPLICATE_TRACK", async () => {
     throw new Error("newTrack not found");
   }
 
-  expect(newTrack.name).toBe("Original Track - コピー");
+  expect(newTrack.name).toBe("Original Track - Copy");
   expect(newTrack.mute).toBe(true);
   expect(newTrack.solo).toBe(true);
   expect(newTrack.notes.length).toBe(1);

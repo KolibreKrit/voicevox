@@ -13,19 +13,21 @@
         :menudata="[
           {
             type: 'button',
-            label: 'トラック追加',
+            label: 'Add Track',
             onClick: addTrack,
+            disabled: hosted && tracks.size >= maxTracks,
             disableWhenUiLocked: true,
           },
           {
             type: 'button',
-            label: 'トラック複製',
+            label: 'Duplicate Track',
             onClick: duplicateTrack,
+            disabled: hosted && tracks.size >= maxTracks,
             disableWhenUiLocked: true,
           },
           {
             type: 'button',
-            label: 'トラック削除',
+            label: 'Delete Track',
             onClick: deleteTrack,
             disabled: tracks.size === 1,
             disableWhenUiLocked: true,
@@ -80,7 +82,7 @@
         <QItemLabel v-if="trackCharacter" caption class="singer-name">
           <!-- ミュート中はアイコンを表示 -->
           <QIcon
-            v-if="!shouldPlayTrack"
+            v-if="!shouldPlayTrack && !hosted"
             name="volume_off"
             color="display"
             :style="{ opacity: 0.8 }"
@@ -89,7 +91,7 @@
         </QItemLabel>
       </QItemSection>
       <!-- ミュート・ソロボタン -->
-      <QItemSection side class="track-control-container">
+      <QItemSection v-if="!hosted" side class="track-control-container">
         <div class="track-control">
           <QBtn
             :color="track.mute ? 'primary' : 'default'"
@@ -105,7 +107,7 @@
             :disable="uiLocked || isThereSoloTrack"
             @click.stop="setTrackMute(!track.mute)"
           >
-            <QTooltip :delay="500">ミュート</QTooltip>
+            <QTooltip :delay="500">Mute</QTooltip>
           </QBtn>
           <QBtn
             :color="track.solo ? 'primary' : 'default'"
@@ -121,7 +123,7 @@
             :disable="uiLocked"
             @click.stop="setTrackSolo(!track.solo)"
           >
-            <QTooltip :delay="500">ソロ</QTooltip>
+            <QTooltip :delay="500">Solo</QTooltip>
           </QBtn>
         </div>
       </QItemSection>
@@ -129,7 +131,7 @@
 
     <!-- トラックのパン・ボリューム調整 -->
     <QItem
-      v-if="props.trackId === selectedTrackId"
+      v-if="props.trackId === selectedTrackId && !hosted"
       class="track-detail-container"
     >
       <div class="track-detail">
@@ -174,6 +176,7 @@ import { useStore } from "@/store";
 import ContextMenu from "@/components/Menu/ContextMenu/Container.vue";
 import { shouldPlayTracks } from "@/song/domain";
 import type { CharacterInfo, StyleInfo, TrackId } from "@/type/preload";
+import { englishName, hosted, maxTracks } from "@/svcover";
 
 const props = defineProps<{
   trackId: TrackId;
@@ -321,8 +324,8 @@ const deleteTrack = async () => {
 
 const singerName = computed(() => {
   const character = trackCharacter.value;
-  if (!character) return "（不明なキャラクター）";
-  return character.character.metas.speakerName;
+  if (!character) return "Unknown singer";
+  return englishName(character.character.metas.speakerName);
 });
 </script>
 <style scoped lang="scss">

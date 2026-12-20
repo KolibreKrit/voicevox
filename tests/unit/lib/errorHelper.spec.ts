@@ -4,14 +4,14 @@ import { DisplayableError, errorToMessage } from "@/helpers/errorHelper";
 describe("errorToMessage", () => {
   it("Errorインスタンス", () => {
     const input = new Error("error instance");
-    const expected = "（内部エラーメッセージ）\nerror instance";
+    const expected = "(Internal error)\nerror instance";
     expect(errorToMessage(input)).toEqual(expected);
   });
 
   it("SyntaxErrorインスタンス", () => {
     const input = new SyntaxError("syntax error instance");
     const expected =
-      "（内部エラーメッセージ）\nSyntaxError: syntax error instance";
+      "(Internal error)\nSyntaxError: syntax error instance";
     expect(errorToMessage(input)).toEqual(expected);
   });
 
@@ -24,7 +24,7 @@ describe("errorToMessage", () => {
     }
     const input = new CustomError("custom error instance");
     const expected =
-      "（内部エラーメッセージ）\nCustomError: custom error instance";
+      "(Internal error)\nCustomError: custom error instance";
     expect(errorToMessage(input)).toEqual(expected);
   });
 
@@ -34,31 +34,31 @@ describe("errorToMessage", () => {
       "aggregate error",
     );
     const expected =
-      "（内部エラーメッセージ）\naggregate error\nerror1\nerror2";
+      "(Internal error)\naggregate error\nerror1\nerror2";
     expect(errorToMessage(input)).toEqual(expected);
   });
 
   it("cause付きエラーインスタンス", () => {
     const input = new Error("error instance", { cause: new Error("cause") });
-    const expected = "（内部エラーメッセージ）\nerror instance\ncause";
+    const expected = "(Internal error)\nerror instance\ncause";
     expect(errorToMessage(input)).toEqual(expected);
   });
 
   it("文字列エラー", () => {
     const input = "string error";
-    const expected = "（内部エラーメッセージ）\nUnknown Error: string error";
+    const expected = "(Internal error)\nUnknown Error: string error";
     expect(errorToMessage(input)).toEqual(expected);
   });
 
   it("オブジェクトエラー", () => {
     const input = { key: "value" };
-    const expected = '（内部エラーメッセージ）\nUnknown Error: {"key":"value"}';
+    const expected = '(Internal error)\nUnknown Error: {"key":"value"}';
     expect(errorToMessage(input)).toEqual(expected);
   });
 
   it("不明なエラー", () => {
     const input = undefined;
-    const expected = "（内部エラーメッセージ）\nUnknown Error: undefined";
+    const expected = "(Internal error)\nUnknown Error: undefined";
     expect(errorToMessage(input)).toEqual(expected);
   });
 
@@ -73,7 +73,7 @@ describe("errorToMessage", () => {
       cause: new Error("cause"),
     });
     const expected =
-      "displayable error instance\n（内部エラーメッセージ）\ncause";
+      "displayable error instance\n(Internal error)\ncause";
     expect(errorToMessage(input)).toEqual(expected);
   });
 
@@ -92,7 +92,7 @@ describe("errorToMessage", () => {
       }),
     });
     const expected =
-      "displayable error instance\n（内部エラーメッセージ）\ncause\ndisplayable cause";
+      "displayable error instance\n(Internal error)\ncause\ndisplayable cause";
     expect(errorToMessage(input)).toEqual(expected);
   });
 

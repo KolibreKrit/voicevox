@@ -9,8 +9,8 @@
         class="teacher-select"
         :modelValue="singingTeacherStyleId"
         :options="singingTeacherOptions"
-        label="歌い方"
-        placeholder="未設定"
+        label="Teacher"
+        placeholder="None"
         outlined
         dense
         hideBottomSpace
@@ -46,7 +46,7 @@
       <QInput
         type="number"
         :modelValue="track.volumeRangeAdjustment"
-        label="声量"
+        label="Volume"
         outlined
         dense
         hideBottomSpace
@@ -59,7 +59,7 @@
       <QInput
         type="number"
         :modelValue="track.keyRangeAdjustment"
-        label="音域"
+        label="Range"
         outlined
         dense
         hideBottomSpace
@@ -92,6 +92,7 @@ import {
   isSingingTeacherStyle,
 } from "@/store/utility";
 import type { StyleId, StyleInfo, TrackId } from "@/type/preload";
+import { englishName } from "@/svcover";
 
 defineOptions({
   name: "SingingSettingsPopover",
@@ -125,8 +126,8 @@ const singingTeacherOptions = computed<SingingTeacherOption[]>(() => {
   ).flatMap((characterInfo) =>
     characterInfo.metas.styles.map((style) => ({
       label: formatCharacterStyleName(
-        characterInfo.metas.speakerName,
-        style.styleName,
+        englishName(characterInfo.metas.speakerName),
+        style.styleName == undefined ? undefined : englishName(style.styleName),
       ),
       value: style.styleId,
       style,

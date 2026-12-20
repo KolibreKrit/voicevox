@@ -45,7 +45,7 @@ export const isValidTrack = (track: Track) => {
   );
 };
 
-export const DEFAULT_TRACK_NAME = "無名トラック";
+export const DEFAULT_TRACK_NAME = "Untitled Track";
 
 export const DEFAULT_TPQN = 480;
 export const DEFAULT_BPM = 120;

@@ -57,11 +57,11 @@ export function useRightClickContextMenu(
     }
 
     if (inputSelection.isEmpty) {
-      getMenuItemButton("切り取り").disabled = true;
-      getMenuItemButton("コピー").disabled = true;
+      getMenuItemButton("Cut").disabled = true;
+      getMenuItemButton("Copy").disabled = true;
     } else {
-      getMenuItemButton("切り取り").disabled = false;
-      getMenuItemButton("コピー").disabled = false;
+      getMenuItemButton("Cut").disabled = false;
+      getMenuItemButton("Copy").disabled = false;
     }
   };
 
@@ -76,7 +76,7 @@ export function useRightClickContextMenu(
   >([
     {
       type: "button",
-      label: "切り取り",
+      label: "Cut",
       onClick: async () => {
         // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
         contextMenuRef.value?.hide();
@@ -86,7 +86,7 @@ export function useRightClickContextMenu(
     },
     {
       type: "button",
-      label: "コピー",
+      label: "Copy",
       onClick: async () => {
         // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
         contextMenuRef.value?.hide();
@@ -96,7 +96,7 @@ export function useRightClickContextMenu(
     },
     {
       type: "button",
-      label: "貼り付け",
+      label: "Paste",
       onClick: async () => {
         // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
         contextMenuRef.value?.hide();
@@ -107,7 +107,7 @@ export function useRightClickContextMenu(
     { type: "separator" },
     {
       type: "button",
-      label: "全選択",
+      label: "Select All",
       onClick: async () => {
         // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
         contextMenuRef.value?.hide();

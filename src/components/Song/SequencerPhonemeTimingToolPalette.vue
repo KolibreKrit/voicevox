@@ -15,7 +15,7 @@
         transitionShow=""
         transitionHide=""
       >
-        移動
+        Move
       </QTooltip>
     </QBtn>
     <QBtn
@@ -33,7 +33,7 @@
         transitionShow=""
         transitionHide=""
       >
-        削除
+        Delete
       </QTooltip>
     </QBtn>
   </div>

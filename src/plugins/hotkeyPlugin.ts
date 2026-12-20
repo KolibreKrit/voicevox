@@ -16,6 +16,7 @@ import {
 } from "@/domain/hotkeyAction";
 import { createLogger } from "@/helpers/log";
 import type { Brand } from "@/type/utility";
+import { hosted, hostedShortcuts } from "@/svcover";
 
 const hotkeyManagerKey = "hotkeyManager";
 export const useHotkeyManager = () => {
@@ -247,6 +248,7 @@ export class HotkeyManager {
    * ショートカットキーの処理を登録する。
    */
   register(data: HotkeyAction): void {
+    if (hosted && !hostedShortcuts.has(data.name)) return;
     if (
       this.actions.some((a) => a.name === data.name && a.editor === data.editor)
     ) {

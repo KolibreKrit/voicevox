@@ -15,7 +15,7 @@
         transitionShow=""
         transitionHide=""
       >
-        ノート編集
+        Edit Notes
       </QTooltip>
     </QBtn>
 
@@ -34,7 +34,7 @@
         transitionShow=""
         transitionHide=""
       >
-        ピッチ編集<br />{{ !isMac ? "Ctrl" : "Cmd" }}+クリックで消去
+        Draw Pitch<br />{{ !isMac ? "Ctrl" : "Cmd" }}-click to erase
       </QTooltip>
     </QBtn>
   </QBtnGroup>

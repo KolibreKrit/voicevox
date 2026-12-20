@@ -60,7 +60,7 @@ export type NotifyAndNotShowAgainButtonOption = {
 
 /** メッセージを知らせるダイアログ */
 export const showMessageDialog = async (options: MessageDialogOptions) => {
-  options.ok ??= "閉じる";
+  options.ok ??= "Close";
 
   const { promise, resolve } = Promise.withResolvers<void>();
   Dialog.create({
@@ -98,7 +98,7 @@ export const showErrorDialog = async (title: string, e: unknown) => {
 
 /** 続行することが望まれそうな場合の質問ダイアログ */
 export const showConfirmDialog = async (options: ConfirmDialogOptions) => {
-  options.cancel ??= "キャンセル";
+  options.cancel ??= "Cancel";
 
   const { promise, resolve } = Promise.withResolvers<number>();
   Dialog.create({
@@ -124,7 +124,7 @@ export const showConfirmDialog = async (options: ConfirmDialogOptions) => {
 
 /** キャンセルすることが望まれそうな場合の質問ダイアログ */
 export const showWarningDialog = async (options: WarningDialogOptions) => {
-  options.cancel ??= "キャンセル";
+  options.cancel ??= "Cancel";
 
   const { promise, resolve } = Promise.withResolvers<number>();
   Dialog.create({
@@ -310,7 +310,7 @@ const showWriteSuccessNotify = ({
     audio: "音声",
     text: "テキスト",
     project: "プロジェクト",
-    label: "labファイル",
+    label: "Lab file",
   };
   void actions.SHOW_NOTIFY_AND_NOT_SHOW_AGAIN_BUTTON({
     message: `${mediaTypeNames[mediaType]}を書き出しました`,
@@ -404,7 +404,7 @@ export const showNotifyAndNotShowAgainButton = (
         },
       },
       {
-        label: "閉じる",
+        label: "Close",
         color: "toast-button-display" + suffix,
       },
     ],

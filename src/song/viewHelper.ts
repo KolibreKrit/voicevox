@@ -1,6 +1,8 @@
 import { z } from "zod";
 import type { StyleInfo } from "@/type/preload";
 import { isMac } from "@/helpers/platform";
+import { DEFAULT_STYLE_NAME } from "@/store/utility";
+import { englishName, hosted } from "@/svcover";
 
 const BASE_X_PER_QUARTER_NOTE = 120;
 const BASE_Y_PER_SEMITONE = 30;
@@ -108,20 +110,21 @@ export const getNumKeys = () => {
 };
 
 export const getStyleDescription = (style: StyleInfo) => {
+  if (hosted) return englishName(style.styleName ?? DEFAULT_STYLE_NAME);
   const description: string[] = [];
   if (style.styleType === "talk" || style.styleType === "streaming_talk") {
-    description.push("トーク");
+    description.push("Talk");
   } else if (style.styleType === "frame_decode") {
-    description.push("ハミング");
+    description.push("Humming");
   } else if (style.styleType === "sing") {
-    description.push("ソング");
+    description.push("Song");
   } else {
     throw new Error("Unknown style type.");
   }
   if (style.styleName != undefined) {
     description.push(style.styleName);
   }
-  return description.join("・");
+  return description.join(" · ");
 };
 
 export type MouseButton = "LEFT_BUTTON" | "RIGHT_BUTTON" | "OTHER_BUTTON";

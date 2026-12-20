@@ -43,6 +43,7 @@
       </template>
     </svg>
     <ContextMenu
+      v-if="contextMenuData.length > 0"
       ref="contextMenu"
       :menudata="contextMenuData"
       :header="contextMenuHeader"

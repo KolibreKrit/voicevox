@@ -72,7 +72,7 @@
             'edit-pitch': editTarget === 'PITCH',
             [cursorClass]: true,
           }"
-          aria-label="シーケンサ"
+          aria-label="Piano roll"
           @pointerdown="onPointerDown"
           @pointerenter="onPointerEnter"
           @pointerleave="onPointerLeave"
@@ -244,6 +244,7 @@ import {
   ref,
   nextTick,
   onMounted,
+  onUnmounted,
   onActivated,
   onDeactivated,
   watch,
@@ -292,6 +293,7 @@ import SequencerToolPalette from "@/components/Song/SequencerToolPalette.vue";
 import { isOnCommandOrCtrlKeyDown } from "@/store/utility";
 import { createLogger } from "@/helpers/log";
 import { useHotkeyManager } from "@/plugins/hotkeyPlugin";
+import { takeEditCommands } from "@/svcover";
 import { useSequencerStateMachine } from "@/composables/useSequencerStateMachine";
 import type {
   PositionOnSequencer,
@@ -1087,6 +1089,18 @@ registerHotkeyWithCleanup({
   },
 });
 
+onUnmounted(
+  takeEditCommands({
+    copy: () => void store.actions.COPY_NOTES_TO_CLIPBOARD(),
+    cut: () => void store.actions.COMMAND_CUT_NOTES_TO_CLIPBOARD(),
+    paste: () => void store.actions.COMMAND_PASTE_NOTES_FROM_CLIPBOARD(),
+    selectAll: () =>
+      void store.actions.SELECT_ALL_NOTES_IN_TRACK({
+        trackId: selectedTrackId.value,
+      }),
+  }),
+);
+
 const contextMenu = ref<InstanceType<typeof ContextMenu>>();
 
 const contextMenuData = computed<ContextMenuItemData[]>(() => {
@@ -1097,7 +1111,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
       ? [
           {
             type: "button",
-            label: "選択優先ツール",
+            label: "Select Tool",
             onClick: () => {
               contextMenu.value?.hide();
               void store.actions.SET_SEQUENCER_NOTE_TOOL({
@@ -1108,7 +1122,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
           },
           {
             type: "button",
-            label: "編集優先ツール",
+            label: "Edit Tool",
             onClick: () => {
               contextMenu.value?.hide();
               void store.actions.SET_SEQUENCER_NOTE_TOOL({
@@ -1122,7 +1136,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
       : [
           {
             type: "button",
-            label: "ピッチ描画ツール",
+            label: "Draw Pitch Tool",
             onClick: () => {
               contextMenu.value?.hide();
               void store.actions.SET_SEQUENCER_PITCH_TOOL({
@@ -1133,7 +1147,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
           },
           {
             type: "button",
-            label: "ピッチ削除ツール",
+            label: "Erase Pitch Tool",
             onClick: () => {
               contextMenu.value?.hide();
               void store.actions.SET_SEQUENCER_PITCH_TOOL({
@@ -1147,7 +1161,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
   const baseMenuItems: ContextMenuItemData[] = [
     {
       type: "button",
-      label: "コピー",
+      label: "Copy",
       onClick: () => {
         contextMenu.value?.hide();
         void store.actions.COPY_NOTES_TO_CLIPBOARD();
@@ -1157,7 +1171,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
     },
     {
       type: "button",
-      label: "切り取り",
+      label: "Cut",
       onClick: () => {
         contextMenu.value?.hide();
         void store.actions.COMMAND_CUT_NOTES_TO_CLIPBOARD();
@@ -1167,7 +1181,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
     },
     {
       type: "button",
-      label: "貼り付け",
+      label: "Paste",
       onClick: () => {
         contextMenu.value?.hide();
         void store.actions.COMMAND_PASTE_NOTES_FROM_CLIPBOARD();
@@ -1177,7 +1191,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
     { type: "separator" },
     {
       type: "button",
-      label: "すべて選択",
+      label: "Select All",
       onClick: () => {
         contextMenu.value?.hide();
         void store.actions.SELECT_ALL_NOTES_IN_TRACK({
@@ -1188,7 +1202,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
     },
     {
       type: "button",
-      label: "選択解除",
+      label: "Deselect",
       onClick: () => {
         contextMenu.value?.hide();
         void store.actions.DESELECT_ALL_NOTES();
@@ -1199,7 +1213,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
     { type: "separator" },
     {
       type: "button",
-      label: "クオンタイズ",
+      label: "Quantize",
       onClick: () => {
         contextMenu.value?.hide();
         void store.actions.COMMAND_QUANTIZE_SELECTED_NOTES();
@@ -1210,7 +1224,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
     { type: "separator" },
     {
       type: "button",
-      label: "削除",
+      label: "Delete",
       onClick: () => {
         contextMenu.value?.hide();
         void store.actions.COMMAND_REMOVE_SELECTED_NOTES();

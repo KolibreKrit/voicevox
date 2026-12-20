@@ -19,6 +19,7 @@ import {
 } from "@/type/preload";
 import type { HotkeySettingType } from "@/domain/hotkeyAction";
 import path from "@/helpers/path";
+import { enginePort } from "@/svcover";
 
 /**
  * Browser版のSandBox実装
@@ -28,7 +29,9 @@ import path from "@/helpers/path";
 export const api: Sandbox = {
   getAltPortInfos() {
     // NOTE: ブラウザ版ではサポートされていません
-    return Promise.resolve({});
+    return Promise.resolve(
+      enginePort == undefined ? {} : { [defaultEngine.uuid]: enginePort },
+    );
   },
   getInitialProjectFilePath() {
     return Promise.resolve(undefined);

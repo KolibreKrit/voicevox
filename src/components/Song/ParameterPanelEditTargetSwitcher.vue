@@ -15,7 +15,7 @@
         transitionShow=""
         transitionHide=""
       >
-        音素タイミング編集
+        Phoneme Timing
       </QTooltip>
     </QBtn>
 
@@ -34,7 +34,7 @@
         transitionShow=""
         transitionHide=""
       >
-        ボリューム編集
+        Volume
       </QTooltip>
     </QBtn>
   </QBtnGroup>

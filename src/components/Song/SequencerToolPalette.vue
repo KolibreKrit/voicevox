@@ -15,7 +15,7 @@
         transitionShow=""
         transitionHide=""
       >
-        選択優先
+        Select
       </QTooltip>
     </QBtn>
     <QBtn
@@ -33,7 +33,7 @@
         transitionShow=""
         transitionHide=""
       >
-        編集優先
+        Edit
       </QTooltip>
     </QBtn>
   </div>
@@ -53,7 +53,7 @@
         transitionShow=""
         transitionHide=""
       >
-        ピッチ編集
+        Draw Pitch
       </QTooltip>
     </QBtn>
     <QBtn
@@ -71,7 +71,7 @@
         transitionShow=""
         transitionHide=""
       >
-        ピッチ削除
+        Erase Pitch
       </QTooltip>
     </QBtn>
   </div>

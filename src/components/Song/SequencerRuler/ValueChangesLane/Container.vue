@@ -22,6 +22,7 @@ import { useSequencerLayout } from "@/composables/useSequencerLayout";
 import { snapTickToBeat } from "@/song/rulerHelper";
 import { baseXToTick } from "@/song/viewHelper";
 import { tickToMeasureNumber } from "@/song/music";
+import { hosted } from "@/svcover";
 import type { Tempo, TimeSignature } from "@/domain/project/type";
 import type { ContextMenuItemData } from "@/components/Menu/ContextMenu/Presentation.vue";
 import TempoChangeDialog from "@/components/Song/ChangeValueDialog/TempoChangeDialog.vue";
@@ -165,6 +166,8 @@ const onContextMenuHide = () => {
 };
 
 const contextMenuData = computed<ContextMenuItemData[]>(() => {
+  // The app owns the tempo and time signatures.
+  if (hosted) return [];
   const menuData: ContextMenuItemData[] = [];
 
   if (valueChange.value) {
@@ -174,7 +177,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
       const targetValueChange = valueChange.value;
       menuData.push({
         type: "button",
-        label: "テンポ変化を編集",
+        label: "Edit Tempo Change",
         onClick: () => {
           Dialog.create({
             component: TempoChangeDialog,
@@ -194,7 +197,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
 
       menuData.push({
         type: "button",
-        label: "テンポ変化を削除",
+        label: "Delete Tempo Change",
         disabled: valueChange.value.position === 0,
         onClick: () => {
           if (!valueChange.value) return;
@@ -207,7 +210,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
       const position = valueChange.value.position;
       menuData.push({
         type: "button",
-        label: "テンポ変化を挿入",
+        label: "Insert Tempo Change",
         onClick: () => {
           Dialog.create({
             component: TempoChangeDialog,
@@ -238,7 +241,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
       const targetValueChange = valueChange.value;
       menuData.push({
         type: "button",
-        label: "拍子変化を編集",
+        label: "Edit Time Signature Change",
         onClick: () => {
           Dialog.create({
             component: TimeSignatureChangeDialog,
@@ -266,7 +269,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
 
       menuData.push({
         type: "button",
-        label: "拍子変化を削除",
+        label: "Delete Time Signature Change",
         disabled: valueChange.value.position === 0,
         onClick: () => {
           if (!valueChange.value) return;
@@ -285,7 +288,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
       const position = valueChange.value.position;
       menuData.push({
         type: "button",
-        label: "拍子変化を挿入",
+        label: "Insert Time Signature Change",
         onClick: () => {
           Dialog.create({
             component: TimeSignatureChangeDialog,
@@ -316,7 +319,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
     // 新規追加のメニュー項目
     menuData.push({
       type: "button",
-      label: "テンポ変化を挿入",
+      label: "Insert Tempo Change",
       onClick: () => {
         Dialog.create({
           component: TempoChangeDialog,
@@ -336,7 +339,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
 
     menuData.push({
       type: "button",
-      label: "拍子変化を挿入",
+      label: "Insert Time Signature Change",
       onClick: () => {
         Dialog.create({
           component: TimeSignatureChangeDialog,
@@ -370,11 +373,11 @@ const contextMenuHeader = computed(() => {
   if (!valueChange.value) return "";
   const texts = [];
   if (valueChange.value.tempoChange) {
-    texts.push(`テンポ：${valueChange.value.tempoChange.bpm}`);
+    texts.push(`Tempo: ${valueChange.value.tempoChange.bpm}`);
   }
   if (valueChange.value.timeSignatureChange) {
     texts.push(
-      `拍子：${valueChange.value.timeSignatureChange.beats}/${valueChange.value.timeSignatureChange.beatType}`,
+      `Time signature: ${valueChange.value.timeSignatureChange.beats}/${valueChange.value.timeSignatureChange.beatType}`,
     );
   }
   return texts.join("、");

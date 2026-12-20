@@ -35,7 +35,7 @@
       transitionShow=""
       transitionHide=""
     >
-      ノートが重なっています
+      Notes overlap
     </QTooltip>
     <QTooltip
       v-if="hasPhraseError"
@@ -45,7 +45,7 @@
       transitionShow=""
       transitionHide=""
     >
-      フレーズが生成できません。歌詞は日本語1文字までです。
+      VOICEVOX can't sing this phrase. Give each note one Japanese kana.
     </QTooltip>
   </div>
   <div
@@ -198,7 +198,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
   return [
     {
       type: "button",
-      label: "コピー",
+      label: "Copy",
       disabled: props.nowPreviewing,
       onClick: async () => {
         contextMenu.value?.hide();
@@ -208,7 +208,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
     },
     {
       type: "button",
-      label: "切り取り",
+      label: "Cut",
       disabled: props.nowPreviewing,
       onClick: async () => {
         contextMenu.value?.hide();
@@ -219,7 +219,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
     { type: "separator" },
     {
       type: "button",
-      label: "クオンタイズ",
+      label: "Quantize",
       disabled: props.nowPreviewing || !props.isSelected,
       onClick: async () => {
         contextMenu.value?.hide();
@@ -230,7 +230,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
     { type: "separator" },
     {
       type: "button",
-      label: "削除",
+      label: "Delete",
       disabled: props.nowPreviewing || !props.isSelected,
       onClick: async () => {
         contextMenu.value?.hide();

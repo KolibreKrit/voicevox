@@ -1,7 +1,7 @@
 <template>
   <div class="sidebar">
     <div class="tracks-header">
-      トラック一覧
+      Tracks
       <QSpace />
       <QBtn
         v-show="tracks.size > 1"
@@ -15,7 +15,7 @@
         class="track-list-button"
         @click="deleteTrack"
       >
-        <QTooltip :delay="500">トラックを削除</QTooltip>
+        <QTooltip :delay="500">Delete Track</QTooltip>
       </QBtn>
       <QBtn
         color="default"
@@ -24,13 +24,14 @@
         outline
         dense
         size="sm"
-        :disable="uiLocked"
+        :disable="uiLocked || (hosted && tracks.size >= maxTracks)"
         class="track-list-button"
         @click="addTrack"
       >
-        <QTooltip :delay="500">トラックを追加</QTooltip>
+        <QTooltip :delay="500">Add Track</QTooltip>
       </QBtn>
       <QBtn
+        v-if="!hosted"
         color="default"
         icon="headset_off"
         rounded
@@ -41,7 +42,7 @@
         class="track-list-button"
         @click="unsoloAllTracks"
       >
-        <QTooltip :delay="500">すべてのソロを解除</QTooltip>
+        <QTooltip :delay="500">Unsolo All</QTooltip>
       </QBtn>
     </div>
     <Draggable
@@ -67,6 +68,7 @@ import { QList } from "quasar";
 import TrackItem from "./TrackItem.vue";
 import { useStore } from "@/store";
 import type { TrackId } from "@/type/preload";
+import { hosted, maxTracks } from "@/svcover";
 
 // DraggableのコンテナにQListを使うための設定。
 // https://github.com/SortableJS/vue.draggable.next/issues/211#issuecomment-1718863764

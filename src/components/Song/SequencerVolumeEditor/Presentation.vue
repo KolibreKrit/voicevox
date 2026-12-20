@@ -338,7 +338,7 @@ const cursorClass = computed(() => {
 const contextMenuData = computed<ContextMenuItemData[]>(() => [
   {
     type: "button",
-    label: "ボリューム描画ツール",
+    label: "Draw Volume Tool",
     onClick: () => {
       contextMenu.value?.hide();
       emit("update:tool", "DRAW");
@@ -347,7 +347,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => [
   },
   {
     type: "button",
-    label: "ボリューム削除ツール",
+    label: "Erase Volume Tool",
     onClick: () => {
       contextMenu.value?.hide();
       emit("update:tool", "ERASE");

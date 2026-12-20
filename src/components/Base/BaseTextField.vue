@@ -31,26 +31,26 @@
 
     <template #menu>
       <BaseContextMenuItem
-        label="切り取り"
+        label="Cut"
         shortcut="Ctrl+X"
         :disabled="disabled || readonly || !isTextSelected"
         @select="cut"
       />
       <BaseContextMenuItem
-        label="コピー"
+        label="Copy"
         shortcut="Ctrl+C"
         :disabled="disabled || !isTextSelected"
         @select="copy"
       />
       <BaseContextMenuItem
-        label="貼り付け"
+        label="Paste"
         shortcut="Ctrl+V"
         :disabled="disabled || readonly"
         @select="paste"
       />
       <BaseContextMenuSeparator />
       <BaseContextMenuItem
-        label="すべて選択"
+        label="Select All"
         shortcut="Ctrl+A"
         :disabled="disabled || readonly"
         @select="selectAll"

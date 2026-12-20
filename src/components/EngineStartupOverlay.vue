@@ -2,7 +2,7 @@
   <!-- TODO: 複数エンジン対応 -->
   <!-- TODO: allEngineStateが "ERROR" のときエラーになったエンジンを探してトーストで案内 -->
   <div v-if="allEngineState === 'FAILED_STARTING'" class="waiting-engine">
-    <div>エンジンの起動に失敗しました。エンジンの再起動をお試しください。</div>
+    <div>VOICEVOX didn't start.</div>
   </div>
   <div
     v-else-if="
@@ -15,23 +15,23 @@
       <div class="q-mt-xs">
         {{
           allEngineState === "STARTING"
-            ? "エンジン起動中・・・"
-            : "データ準備中・・・"
+            ? "Starting VOICEVOX…"
+            : "Loading singers…"
         }}
       </div>
 
       <template v-if="isEngineWaitingLong">
         <QSeparator spaced />
-        エンジン起動に時間がかかっています。<br />
+        VOICEVOX is taking a while to start.<br />
         <QBtn
           v-if="isMultipleEngine"
           outline
           :disable="reloadingLocked"
           @click="reloadAppWithMultiEngineOffMode"
         >
-          マルチエンジンをオフにして再読み込みする</QBtn
+          Reload with one engine</QBtn
         >
-        <QBtn v-else outline @click="openQa">Q&Aを見る</QBtn>
+        <QBtn v-else outline @click="openQa">Open Q&A</QBtn>
       </template>
     </div>
   </div>

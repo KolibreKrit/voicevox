@@ -61,7 +61,7 @@ const applyTalkProjectToStore = async (
   }
 };
 
-const applySongProjectToStore = async (
+export const applySongProjectToStore = async (
   actions: DotNotationDispatch<AllActions>,
   songProject: LatestProjectType["song"],
 ) => {
@@ -169,11 +169,9 @@ export const projectStore = createPartialStore<ProjectStoreTypes>({
         showNewerVersionWarningDialog: async () => {
           const result = await showQuestionDialog({
             type: "warning",
-            title:
-              "プロジェクトファイルが新しいバージョンのVOICEVOXで作成されています",
-            message:
-              "このプロジェクトファイルは新しいバージョンのVOICEVOXで作成されたため、一部の機能が正しく動作しない可能性があります。読み込みを続行しますか？",
-            buttons: ["いいえ", { text: "はい", color: "warning" }],
+            title: "This project comes from a newer VOICEVOX",
+            message: "Some of it may not work here. Open it anyway?",
+            buttons: ["No", { text: "Yes", color: "warning" }],
             cancel: 0,
           });
           return result === 1;
@@ -257,16 +255,16 @@ export const projectStore = createPartialStore<ProjectStoreTypes>({
           window.backend.logError(err);
           const message = (() => {
             if (typeof err === "string") return err;
-            if (!(err instanceof Error)) return "エラーが発生しました。";
+            if (!(err instanceof Error)) return "Something went wrong.";
             if (err instanceof ResultError && err.code === "ENOENT")
-              return "プロジェクトファイルが見つかりませんでした。ファイルが移動、または削除された可能性があります。";
+              return "The project file is missing.";
             if (err instanceof ProjectFileFormatError)
-              return "ファイルフォーマットが正しくありません。";
+              return "The file isn't a VOICEVOX project.";
             return err.message;
           })();
           await showAlertDialog({
-            title: "エラー",
-            message: `プロジェクトファイルの読み込みに失敗しました。\n${message}`,
+            title: "Error",
+            message: `The project didn't open.\n${message}`,
           });
           return false;
         }
@@ -363,7 +361,7 @@ export const projectStore = createPartialStore<ProjectStoreTypes>({
         title: "プロジェクトを保存しますか？",
         message,
         buttons: [
-          "キャンセル",
+          "Cancel",
           { text: "破棄する", color: "warning" },
           { text: "保存する", color: "primary" },
         ],

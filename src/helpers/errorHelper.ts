@@ -100,7 +100,7 @@ export const errorToMessage = (e: unknown): string => {
   const { displayable, internal } = errorToMessages(e);
   const messages = [...displayable];
   if (internal.length > 0) {
-    messages.push("（内部エラーメッセージ）", ...internal);
+    messages.push("(Internal error)", ...internal);
   }
   return trim(messages.join("\n"));
 

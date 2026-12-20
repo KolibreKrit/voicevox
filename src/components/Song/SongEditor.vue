@@ -33,6 +33,7 @@ import SideBar from "./SideBar/SideBar.vue";
 import EngineStartupOverlay from "@/components/EngineStartupOverlay.vue";
 import ExportOverlay from "@/components/Song/ExportOverlay.vue";
 import { useStore } from "@/store";
+import { hosted } from "@/svcover";
 import onetimeWatch from "@/helpers/onetimeWatch";
 import {
   DEFAULT_TPQN,
@@ -95,6 +96,8 @@ onetimeWatch(
     }
 
     await store.actions.SET_VOLUME({ volume: 0.6 });
+    if (hosted)
+      await store.actions.SET_SONG_SIDEBAR_OPEN({ isSongSidebarOpen: true });
     await store.actions.SET_PLAYHEAD_POSITION({ position: 0 });
     await store.actions.SYNC_TRACKS_AND_TRACK_CHANNEL_STRIPS();
     isCompletedInitialStartup.value = true;

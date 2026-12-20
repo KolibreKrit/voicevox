@@ -403,7 +403,7 @@ const handleContextMenu = (event: MouseEvent) => {
 const contextMenuData = computed<ContextMenuItemData[]>(() => [
   {
     type: "button",
-    label: isLoopEnabled.value ? "ループ無効" : "ループ有効",
+    label: isLoopEnabled.value ? "Turn Loop Off" : "Turn Loop On",
     onClick: () => {
       setLoopEnabled(!isLoopEnabled.value);
     },
@@ -412,7 +412,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => [
   },
   {
     type: "button",
-    label: "ループ範囲を作成",
+    label: "Create Loop",
     onClick: () => {
       addOneMeasureLoop(clickX.value);
     },
@@ -421,7 +421,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => [
   },
   {
     type: "button",
-    label: "ループ範囲を削除",
+    label: "Delete Loop",
     onClick: () => {
       clearLoopRange();
     },

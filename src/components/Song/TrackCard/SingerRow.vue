@@ -27,17 +27,17 @@
     <QBtn flat noCaps class="zone settings-zone" :disable="uiLocked">
       <div class="settings-summary">
         <div class="summary-line">
-          歌い方
+          Teacher
           <span class="summary-value teacher-value">{{
             singingTeacherName
           }}</span>
         </div>
         <div class="summary-line">
-          声量
+          Volume
           <span class="summary-value adjustment-value">{{
             formatAdjustment(track.volumeRangeAdjustment)
           }}</span>
-          音域
+          Range
           <span class="summary-value adjustment-value">{{
             formatAdjustment(track.keyRangeAdjustment)
           }}</span>
@@ -57,6 +57,7 @@ import { getOrThrow } from "@/helpers/mapHelper";
 import { getStyleDescription } from "@/song/viewHelper";
 import { useStore } from "@/store";
 import type { TrackId } from "@/type/preload";
+import { englishName } from "@/svcover";
 
 defineOptions({
   name: "TrackCardSingerRow",
@@ -98,8 +99,8 @@ const singerStyle = computed(() => {
   );
 });
 
-const singerName = computed(
-  () => characterInfo.value?.metas.speakerName ?? "未設定",
+const singerName = computed(() =>
+  englishName(characterInfo.value?.metas.speakerName ?? "None"),
 );
 
 const styleDescription = computed(() => {
@@ -111,7 +112,7 @@ const singingTeacherName = computed(() => {
   const currentSinger = singer.value;
   const singingTeacher = track.value.singingTeacher;
   if (currentSinger == undefined || singingTeacher == undefined) {
-    return "未設定";
+    return "None";
   }
 
   const teacherCharacterInfo = store.getters.CHARACTER_INFO(
@@ -119,10 +120,10 @@ const singingTeacherName = computed(() => {
     singingTeacher.styleId,
   );
   if (teacherCharacterInfo == undefined) {
-    return "読み込み中";
+    return "Loading";
   }
 
-  return teacherCharacterInfo.metas.speakerName;
+  return englishName(teacherCharacterInfo.metas.speakerName);
 });
 
 const formatAdjustment = (value: number) => {

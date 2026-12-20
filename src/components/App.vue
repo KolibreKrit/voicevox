@@ -2,7 +2,7 @@
   <ErrorBoundary>
     <TooltipProvider disableHoverableContent :delayDuration="500">
       <MenuBar
-        v-if="openedEditor != undefined"
+        v-if="openedEditor != undefined && !hosted"
         :subMenuData
         :editor="openedEditor"
       />
@@ -40,6 +40,8 @@ import { concatMenuBarData } from "@/components/Menu/MenuBar/menuBarData";
 import { isElectron } from "@/helpers/platform";
 import { useElectronMenuBarData } from "@/backend/electron/renderer/menuBarData";
 import { removeNullableAndBoolean } from "@/helpers/arrayHelper";
+import { hosted, send } from "@/svcover";
+import { connect, startFailed } from "@/svcoverLink";
 
 const store = useStore();
 
@@ -67,7 +69,7 @@ const gtm = useGtm();
 watch(
   () => store.state.acceptRetrieveTelemetry,
   (acceptRetrieveTelemetry) => {
-    gtm?.enable(acceptRetrieveTelemetry === "Accepted");
+    gtm?.enable(!hosted && acceptRetrieveTelemetry === "Accepted");
   },
   { immediate: true },
 );
@@ -107,11 +109,18 @@ watchEffect(() => {
 const { hotkeyManager } = useHotkeyManager();
 const isEnginesReady = ref(false);
 const isProjectFileLoaded = ref<boolean | "waiting">("waiting");
-onMounted(async () => {
+const start = async () => {
   const queryString = window.location.search;
   const urlParams = new URLSearchParams(queryString);
 
   await store.actions.INIT_VUEX();
+  if (hosted) {
+    await store.actions.SET_ROOT_MISC_SETTING({
+      key: "openedEditor",
+      value: "song",
+    });
+    await store.actions.SET_CURRENT_THEME_SETTING({ currentTheme: "Dark" });
+  }
 
   // ショートカットキーの設定を登録
   const hotkeySettings = store.state.hotkeySettings;
@@ -152,8 +161,9 @@ onMounted(async () => {
   // エンジン起動後にダイアログを開く
   void store.actions.SET_DIALOG_OPEN({
     isAcceptRetrieveTelemetryDialogOpen:
-      store.state.acceptRetrieveTelemetry === "Unconfirmed",
+      !hosted && store.state.acceptRetrieveTelemetry === "Unconfirmed",
     isAcceptTermsDialogOpen:
+      !hosted &&
       import.meta.env.MODE !== "development" &&
       store.state.acceptTerms !== "Accepted",
   });
@@ -167,6 +177,21 @@ onMounted(async () => {
     });
   } else {
     isProjectFileLoaded.value = false;
+  }
+
+  if (hosted) {
+    if (Object.values(store.state.engineStates).some((s) => s !== "READY"))
+      throw new Error("The engine didn't answer.");
+    connect(store);
+    send("ready");
+  }
+};
+onMounted(async () => {
+  try {
+    await start();
+  } catch (error) {
+    if (!hosted) throw error;
+    startFailed(error);
   }
 });
 </script>

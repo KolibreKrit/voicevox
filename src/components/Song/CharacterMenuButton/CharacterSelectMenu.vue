@@ -37,7 +37,7 @@
               :showEngineIcon="isMultipleEngine"
               :engineIcons
             />
-            <div>{{ characterInfo.metas.speakerName }}</div>
+            <div>{{ englishName(characterInfo.metas.speakerName) }}</div>
           </QBtn>
 
           <!-- スタイルが2つ以上あるものだけ、スタイル選択ボタンを表示する-->
@@ -86,12 +86,12 @@
                       :engineIcons
                     />
                     <QItemSection v-if="style.styleName">
-                      {{ characterInfo.metas.speakerName }} ({{
+                      {{ englishName(characterInfo.metas.speakerName) }} ({{
                         getStyleDescription(style)
                       }})
                     </QItemSection>
                     <QItemSection v-else>{{
-                      characterInfo.metas.speakerName
+                      englishName(characterInfo.metas.speakerName)
                     }}</QItemSection>
                   </QItem>
                 </QList>
@@ -108,6 +108,7 @@
 import { computed, ref } from "vue";
 import { debounce } from "quasar";
 import { useStore } from "@/store";
+import { englishName } from "@/svcover";
 import type { SpeakerId, StyleId, TrackId } from "@/type/preload";
 import { getStyleDescription } from "@/song/viewHelper";
 import SingerIcon from "@/components/Song/SingerIcon.vue";

@@ -108,7 +108,7 @@ function findMora(
 
 test("formatCharacterStyleName", () => {
   expect(formatCharacterStyleName("四国めたん", DEFAULT_STYLE_NAME)).toEqual(
-    "四国めたん（ノーマル）",
+    "四国めたん (ノーマル)",
   );
 });
 

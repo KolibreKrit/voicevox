@@ -21,7 +21,7 @@ exports[`トラックを変換できる 1`] = `
     ],
     "tracks": [
       {
-        "name": "無名トラック",
+        "name": "Untitled Track",
         "notes": [
           {
             "key": 60,

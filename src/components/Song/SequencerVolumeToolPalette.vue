@@ -15,7 +15,7 @@
         transitionShow=""
         transitionHide=""
       >
-        ボリューム描画
+        Draw Volume
       </QTooltip>
     </QBtn>
     <QBtn
@@ -33,7 +33,7 @@
         transitionShow=""
         transitionHide=""
       >
-        ボリューム削除
+        Erase Volume
       </QTooltip>
     </QBtn>
   </div>

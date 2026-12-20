@@ -11,7 +11,7 @@
     <template #changes>
       <ValueChangesLaneContainer />
     </template>
-    <template #loop>
+    <template v-if="!hosted" #loop>
       <LoopLaneContainer />
     </template>
   </Presentation>
@@ -35,6 +35,7 @@ import { useStore } from "@/store";
 import { useSequencerLayout } from "@/composables/useSequencerLayout";
 import { SEQUENCER_MIN_NUM_MEASURES, baseXToTick } from "@/song/viewHelper";
 import { snapTickToBeat } from "@/song/rulerHelper";
+import { hosted } from "@/svcover";
 
 defineOptions({
   name: "SequencerRuler",

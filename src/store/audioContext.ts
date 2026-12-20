@@ -31,8 +31,8 @@ export const audioContextStorePlugins: StorePlugins = [
         } catch (error) {
           logger.error("Failed to set AudioContext sinkId.", error);
           void showAlertDialog({
-            title: "エラー",
-            message: "再生デバイスが見つかりません",
+            title: "Error",
+            message: "No playback device was found",
           });
         }
       },

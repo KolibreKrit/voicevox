@@ -35,6 +35,7 @@ import {
   sanitizeFileName,
   generateUniqueFilePath,
 } from "./utility";
+import { clipboard, hosted, send } from "@/svcover";
 import {
   type CharacterInfo,
   type EngineId,
@@ -326,8 +327,10 @@ if (isAudioContextAvailable()) {
 
 let songTrackRenderer: SongTrackRenderer | undefined = undefined;
 
-const playheadPosition = ref(0); // 単位はtick
+export const playheadPosition = ref(0); // 単位はtick
 const phraseSingingVoices = new Map<SingingVoiceKey, SingingVoice>();
+export const singingVoiceOf = (key: SingingVoiceKey) =>
+  phraseSingingVoices.get(key);
 const phraseSequenceInfos = new Map<PhraseKey, PhraseSequenceInfo>();
 const sequences = new Map<SequenceId, Sequence & { trackId: TrackId }>();
 const animationTimer = new AnimationTimer();
@@ -2040,6 +2043,11 @@ export const songStore = createPartialStore<SongStoreTypes>({
 
   SET_PLAYHEAD_POSITION: {
     async action({ getters }, { position }: { position: number }) {
+      if (hosted) {
+        playheadPosition.value = position;
+        send("seek", { seconds: getters.TICK_TO_SECOND(position) });
+        return;
+      }
       const { transport } = getSongAudioGraph();
       playheadPosition.value = position;
       transport.time = getters.TICK_TO_SECOND(position);
@@ -2054,6 +2062,10 @@ export const songStore = createPartialStore<SongStoreTypes>({
 
   SING_PLAY_AUDIO: {
     async action({ state, getters, mutations }) {
+      if (hosted) {
+        send("play");
+        return;
+      }
       if (state.nowPlaying) {
         return;
       }
@@ -2065,8 +2077,8 @@ export const songStore = createPartialStore<SongStoreTypes>({
       } catch (error) {
         logger.error("Failed to resume AudioContext.", error);
         void showAlertDialog({
-          title: "エラー",
-          message: "音声の再生を開始できませんでした",
+          title: "Error",
+          message: "Playback didn't start",
         });
         return;
       }
@@ -2098,6 +2110,10 @@ export const songStore = createPartialStore<SongStoreTypes>({
 
   SING_STOP_AUDIO: {
     async action({ state, getters, mutations }) {
+      if (hosted) {
+        send("stop");
+        return;
+      }
       if (!state.nowPlaying) {
         return;
       }
@@ -2135,8 +2151,8 @@ export const songStore = createPartialStore<SongStoreTypes>({
       } catch (error) {
         logger.error("Failed to resume AudioContext.", error);
         void showAlertDialog({
-          title: "エラー",
-          message: "音声の再生を開始できませんでした",
+          title: "Error",
+          message: "Playback didn't start",
         });
         return;
       }
@@ -2804,7 +2820,7 @@ export const songStore = createPartialStore<SongStoreTypes>({
           } else {
             // 保存先が固定されていない場合、保存先のディレクトリを選択するダイアログを表示する
             dirPath ??= await window.backend.showSaveDirectoryDialog({
-              title: "labファイルを保存",
+              title: "Save Lab File",
             });
           }
           // ディレクトリが選択されなかった（キャンセルされた）場合は、全トラックをキャンセル扱いとして処理を中断する
@@ -2970,7 +2986,7 @@ export const songStore = createPartialStore<SongStoreTypes>({
                   path: filePath,
                   errorMessage:
                     (e instanceof Error ? e.message : String(e)) ||
-                    "不明なエラーが発生しました。",
+                    "Something went wrong.",
                 });
                 break; // 想定外のエラーなので書き出しを中断
               }
@@ -3074,7 +3090,7 @@ export const songStore = createPartialStore<SongStoreTypes>({
           path: filePath,
           errorMessage:
             (e instanceof Error ? e.message : String(e)) ||
-            "不明なエラーが発生しました。",
+            "Something went wrong.",
         };
       }
 
@@ -3114,7 +3130,7 @@ export const songStore = createPartialStore<SongStoreTypes>({
       const serializedNotes = JSON.stringify(selectedNotes);
       // クリップボードにテキストとしてコピーする
       // NOTE: Electronのclipboardも使用する必要ある？
-      await navigator.clipboard.writeText(serializedNotes);
+      await clipboard.write(serializedNotes);
       logger.info("Copied to clipboard.", serializedNotes);
     },
   },
@@ -3131,7 +3147,7 @@ export const songStore = createPartialStore<SongStoreTypes>({
       // クリップボードからテキストを読み込む
       let clipboardText;
       try {
-        clipboardText = await navigator.clipboard.readText();
+        clipboardText = await clipboard.read();
       } catch (error) {
         throw new Error("Failed to read the clipboard text.", {
           cause: error,
@@ -3928,7 +3944,7 @@ export const songCommandStore = transformCommandStore(
         const newTrack = cloneWithUnwrapProxy(sourceTrack);
 
         const newTrackId = TrackId(uuid4());
-        newTrack.name = `${newTrack.name} - コピー`;
+        newTrack.name = `${newTrack.name} - Copy`;
         // NOTE: ソロ、ミュート状態も複製元から引き継ぐ
 
         // ノートIDを新しく振り直し、音素タイミング編集データを対応させる
