@@ -1,4 +1,5 @@
 import type { Note, Tempo, TimeSignature } from "@/domain/project/type";
+import { hosted } from "@/svcover";
 
 export type MeasuresBeats = {
   measures: number;
@@ -7,7 +8,8 @@ export type MeasuresBeats = {
 
 export const BEAT_TYPES = [2, 4, 8, 16, 32];
 
-const MIN_BPM = 40;
+// SVCoverEditor's songs start at 20 BPM.
+const MIN_BPM = hosted ? 20 : 40;
 
 export const isValidTpqn = (tpqn: number) => {
   return (

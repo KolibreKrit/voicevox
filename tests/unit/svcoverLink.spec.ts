@@ -1,0 +1,182 @@
+import { beforeAll, beforeEach, expect, test, vi } from "vitest";
+import {
+  EngineId,
+  type EngineInfo,
+  NoteId,
+  SpeakerId,
+  StyleId,
+  TrackId,
+} from "@/type/preload";
+import { getEngineManifestMock } from "@/mock/engineMock/manifestMock";
+import type { Note } from "@/domain/project/type";
+
+type Message = { type: string; revision: number; edit: number } & Record<
+  string,
+  unknown
+>;
+type Link = {
+  open: (text: string, next: number, selected: string) => void;
+  retime: (asked: object) => void;
+  transport: (seconds: number, playing: boolean) => void;
+};
+
+const { sent } = vi.hoisted(() => {
+  const sent: Message[] = [];
+  Object.assign(globalThis, {
+    __JUCE__: {
+      backend: {
+        emitEvent: (_: string, data: Message) => sent.push(data),
+      },
+      initialisationData: { voicevox: [{ port: "1", names: {} }] },
+    },
+    window: Object.assign(globalThis, {
+      backend: { logError: (error: unknown) => console.error(error) },
+    }),
+  });
+  return { sent };
+});
+
+const { store } = await import("@/store");
+const { connect } = await import("@/svcoverLink");
+const { createDefaultTrack } = await import("@/song/domain");
+const { toProjectFileTrack } =
+  await import("@/infrastructures/projectFile/conversion");
+
+const track = TrackId("00000000-0000-4000-8000-000000000001");
+const note: Note = {
+  id: NoteId("00000000-0000-4000-8000-000000000002"),
+  position: 0,
+  duration: 480,
+  noteNumber: 60,
+  lyric: "か",
+};
+const project = (bpm = 120) =>
+  JSON.stringify({
+    appVersion: "0.26.3",
+    talk: { audioKeys: [], audioItems: {} },
+    song: {
+      tpqn: 480,
+      tempos: [{ position: 0, bpm }],
+      timeSignatures: [{ measureNumber: 1, beats: 4, beatType: 4 }],
+      tracks: {
+        [track]: toProjectFileTrack({
+          ...createDefaultTrack(),
+          notes: [note],
+        }),
+      },
+      trackOrder: [track],
+    },
+  });
+
+const link = () => (globalThis as unknown as { svcover: Link }).svcover;
+const last = (type: string) => sent.filter((each) => each.type === type).at(-1);
+const settled = (edit: number) =>
+  vi.waitFor(() =>
+    expect(last("phrases")).toMatchObject({ edit, busy: false }),
+  );
+const open = async (revision: number, bpm?: number) => {
+  link().open(project(bpm), revision, track);
+  await vi.waitFor(() => expect(last("opened")?.revision).toBe(revision));
+};
+const lyric = (text: string) =>
+  store.actions.COMMAND_UPDATE_NOTES({
+    notes: [{ ...note, lyric: text }],
+    trackId: track,
+  });
+
+beforeAll(() => {
+  const engineId = EngineId("00000000-0000-4000-8000-000000000003");
+  store.mutations.SET_ENGINE_INFOS({
+    engineIds: [engineId],
+    engineInfos: [
+      {
+        uuid: engineId,
+        name: "",
+        protocol: "http:",
+        hostname: "127.0.0.1",
+        defaultPort: "1",
+        pathname: "",
+        type: "path",
+        isDefault: true,
+      } as EngineInfo,
+    ],
+  });
+  store.mutations.SET_ENGINE_MANIFESTS({
+    engineManifests: { [engineId]: getEngineManifestMock() },
+  });
+  store.mutations.SET_CHARACTER_INFOS({
+    engineId,
+    characterInfos: [
+      {
+        portraitPath: "",
+        metas: {
+          policy: "",
+          speakerName: "",
+          speakerUuid: SpeakerId("00000000-0000-4000-8000-000000000004"),
+          styles: [
+            {
+              styleType: "talk",
+              styleName: "",
+              engineId,
+              styleId: StyleId(0),
+              iconPath: "",
+              portraitPath: "",
+              voiceSamplePaths: [],
+            },
+          ],
+        },
+      },
+    ],
+  });
+  connect(store);
+});
+beforeEach(() => {
+  sent.length = 0;
+});
+
+test("every edit is numbered, and the phrases after it carry its number", async () => {
+  await open(1);
+  await settled(1);
+  expect(last("project")).toMatchObject({ revision: 1, edit: 1 });
+  await lyric("き");
+  await settled(2);
+  expect(last("project")).toMatchObject({ revision: 1, edit: 2 });
+});
+
+test("phoneme timing is placed in the open song, and only if nothing changed since", async () => {
+  await open(2);
+  await settled(1);
+  const tracks = {
+    [track]: { [note.id]: [{ phonemeIndexInNote: 0, offsetSeconds: -0.1 }] },
+  };
+  await lyric("き");
+  await settled(2);
+  link().retime({ revision: 2, edit: 1, tracks });
+  expect(last("retimed")).toMatchObject({ edit: 1, applied: false });
+  expect(store.state.tracks.get(track)?.phonemeTimingEditData.size).toBe(0);
+  link().retime({ revision: 2, edit: 2, tracks });
+  expect(last("retimed")).toMatchObject({ edit: 2, applied: true });
+  await settled(3);
+  const kept = store.state.tracks.get(track);
+  expect(kept?.notes[0].lyric).toBe("き");
+  expect(kept?.phonemeTimingEditData.get(note.id)?.[0].offsetSeconds).toBe(
+    -0.1,
+  );
+});
+
+test("opening a song doesn't stop the app's playback, and the user's stop does", async () => {
+  await open(3);
+  link().transport(1, true);
+  await open(4);
+  expect(last("stop")).toBeUndefined();
+  await store.actions.SING_STOP_AUDIO();
+  expect(last("stop")).toBeDefined();
+  link().transport(1, false);
+});
+
+test("a song as slow as the app allows opens, and one that can't says so", async () => {
+  await open(5, 20);
+  expect(last("opened")).toMatchObject({ opened: true });
+  await open(6, 5);
+  expect(last("opened")).toMatchObject({ opened: false });
+});

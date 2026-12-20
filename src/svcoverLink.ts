@@ -7,22 +7,25 @@
  * - `ready`: the engine answers and `window.svcover` takes calls.
  * - `failed` {reason}: the editor can't start.
  * - `opened` {revision, opened, reason}: the answer to `open`.
- * - `project` {revision, song, tracks}: the song changed. `song` has the tempos, time signatures and track
- *   order, and `tracks` holds only those that changed. `revision` is that of the last `open`.
+ * - `project` {revision, edit, song, tracks}: the song changed. `song` has the tempos, time signatures and track
+ *   order, and `tracks` holds only those that changed. `revision` is that of the last `open`, and `edit` counts
+ *   these messages since then.
  * - `query` {key, phonemes}: a phrase's phonemes as [note ID or "", symbol, start frame, end frame], before
  *   and after the timing edits.
  * - `voice` {key, wav}: a phrase's singing, as a base64 WAV file.
- * - `phrases` {revision, busy, phrases}: every phrase, in no order, with the times of its first
- *   note's start and last note's end. `busy` stays true until the last edit is
- *   sung or has failed. A key left out of this list can come again later, with its voice and query.
+ * - `phrases` {revision, edit, busy, phrases}: every phrase of that edit, in no order, with the times of its
+ *   first note's start and last note's end. `busy` stays true until the edit is sung or has failed. One follows
+ *   every `project`. A key left out of this list can come again later, with its voice and query.
+ * - `retimed` {revision, edit, applied}: the answer to `retime`.
  * - `selected` {revision, track}, `play`, `stop`, and `seek` {seconds}.
  */
 import { nextTick, toRaw, watch } from "vue";
 import { playheadPosition, singingVoiceOf } from "@/store/song";
 import type { Store } from "@/store";
 import type { Phrase } from "@/store/type";
+import type { PhonemeTimingEdit } from "@/domain/project/type";
 import { applySongProjectToStore } from "@/store/project";
-import { send } from "@/svcover";
+import { replacing, send } from "@/svcover";
 import { toProjectFileTrack } from "@/infrastructures/projectFile/conversion";
 import {
   adjustPhonemeTimings,
@@ -31,7 +34,7 @@ import {
   type PhonemeTiming,
 } from "@/song/domain";
 import { showAlertDialog } from "@/components/Dialog/Dialog";
-import { TrackId } from "@/type/preload";
+import { NoteId, TrackId } from "@/type/preload";
 
 const base64 = (voice: Blob) =>
   new Promise<string>((resolve, reject) => {
@@ -55,6 +58,7 @@ const compact = (timings: PhonemeTiming[]) =>
 /** Sends the song, its phrases and their singing to the app, and takes the app's calls. */
 export const connect = (store: Store) => {
   let revision = 0;
+  let edit = 0;
   let singingFirst = false;
   const sentVoices = new Set<string>();
   const sentQueries = new Map<string, string>();
@@ -77,7 +81,9 @@ export const connect = (store: Store) => {
       next.set(id, text);
     }
     sentTracks = next;
-    send("project", { revision, song: song(), tracks });
+    edit++;
+    send("project", { revision, edit, song: song(), tracks });
+    queuePhrases();
   };
 
   const phonemesOf = (phrase: Phrase) => {
@@ -108,7 +114,11 @@ export const connect = (store: Store) => {
 
   let sending = Promise.resolve();
   const sendPhrases = async () => {
-    const sent = revision;
+    const sent = { revision, edit };
+    const busy =
+      singingFirst ||
+      store.state.nowRendering ||
+      store.state.startRenderingRequested;
     const phrases = [...store.state.phrases.entries()];
     const keys = new Set(phrases.map(([key]) => String(key)));
     for (const [key, phrase] of phrases) {
@@ -148,18 +158,11 @@ export const connect = (store: Store) => {
         voice,
       });
     }
-    if (sent !== revision) return;
+    if (sent.revision !== revision) return;
     for (const key of sentVoices) if (!voices.has(key)) sentVoices.delete(key);
     for (const key of sentQueries.keys())
       if (!keys.has(key)) sentQueries.delete(key);
-    send("phrases", {
-      revision,
-      busy:
-        singingFirst ||
-        store.state.nowRendering ||
-        store.state.startRenderingRequested,
-      phrases: list,
-    });
+    send("phrases", { ...sent, busy, phrases: list });
   };
 
   let queued = false;
@@ -219,6 +222,7 @@ export const connect = (store: Store) => {
 
   const open = async (text: string, next: number, selected: string) => {
     opening = true;
+    replacing.song = true;
     let reason = "";
     try {
       const project = await store.actions.PARSE_PROJECT_FILE({
@@ -238,12 +242,14 @@ export const connect = (store: Store) => {
     await nextTick();
     if (reason === "") {
       revision = next;
+      edit = 0;
       sentTracks = new Map();
       sentVoices.clear();
       sentQueries.clear();
       singFirst(next);
     }
     opening = false;
+    replacing.song = false;
     send("opened", { revision: next, opened: reason === "", reason });
     if (reason === "") {
       sendProject();
@@ -251,7 +257,6 @@ export const connect = (store: Store) => {
         revision,
         track: store.getters.SELECTED_TRACK_ID,
       });
-      queuePhrases();
     }
   };
 
@@ -261,6 +266,27 @@ export const connect = (store: Store) => {
       /** Replaces the song, and Undo's history with it. `selected` names the track to show. */
       open: (text: string, next: number, selected: string) => {
         opens = opens.then(() => open(text, next, selected));
+      },
+      /** Sets phoneme timing, unless the song has changed since the edit the app worked it out from. */
+      retime: (asked: {
+        revision: number;
+        edit: number;
+        tracks: Record<string, Record<string, PhonemeTimingEdit[]>>;
+      }) => {
+        const applied = asked.revision === revision && asked.edit === edit;
+        if (applied)
+          for (const [track, edits] of Object.entries(asked.tracks))
+            store.mutations.SET_PHONEME_TIMING_EDIT_DATA({
+              trackId: TrackId(track),
+              phonemeTimingEditData: new Map(
+                Object.entries(edits).map(([note, own]) => [NoteId(note), own]),
+              ),
+            });
+        send("retimed", {
+          revision: asked.revision,
+          edit: asked.edit,
+          applied,
+        });
       },
       transport: (seconds: number, playing: boolean) => {
         playheadPosition.value = store.getters.SECOND_TO_TICK(
@@ -272,10 +298,6 @@ export const connect = (store: Store) => {
       select: (track: string) => {
         if (store.state.tracks.has(TrackId(track)))
           void store.actions.SELECT_TRACK({ trackId: TrackId(track) });
-      },
-      /** Sings the phrases that failed, such as after the engine starts again. */
-      render: () => {
-        void store.actions.RENDER();
       },
     },
   });

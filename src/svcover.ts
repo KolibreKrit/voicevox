@@ -37,6 +37,9 @@ export const hostedShortcuts = new Set<string>([
 /** The English name the app gives a singer or a style. */
 export const englishName = (name: string) => settings?.names[name] ?? name;
 
+/** True while the app's song replaces the editor's, when the store's own stops aren't the user's. */
+export const replacing = { song: false };
+
 export const send = (type: string, data: object = {}) =>
   juce?.backend?.emitEvent("voicevox", { type, ...data });
 

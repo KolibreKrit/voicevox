@@ -73,6 +73,7 @@ import type {
 import type {
   Note,
   PhonemeTimingEdit,
+  PhonemeTimingEditData,
   Singer,
   SingingTeacher,
   Tempo,
@@ -1090,6 +1091,13 @@ export type SongStoreTypes = {
       startFrame: number;
       trackId: TrackId;
     }): void;
+  };
+
+  SET_PHONEME_TIMING_EDIT_DATA: {
+    mutation: {
+      phonemeTimingEditData: PhonemeTimingEditData;
+      trackId: TrackId;
+    };
   };
 
   ERASE_PHONEME_TIMING_EDITS: {

@@ -35,7 +35,7 @@ import {
   sanitizeFileName,
   generateUniqueFilePath,
 } from "./utility";
-import { clipboard, hosted, send } from "@/svcover";
+import { clipboard, hosted, replacing, send } from "@/svcover";
 import {
   type CharacterInfo,
   type EngineId,
@@ -1236,6 +1236,14 @@ export const songStore = createPartialStore<SongStoreTypes>({
     },
   },
 
+  // トラックの音素タイミング編集データをまとめて置き換える。
+  SET_PHONEME_TIMING_EDIT_DATA: {
+    mutation(state, { phonemeTimingEditData, trackId }) {
+      getOrThrow(state.tracks, trackId).phonemeTimingEditData =
+        phonemeTimingEditData;
+    },
+  },
+
   // 指定された音素タイミング編集データを削除する。
   ERASE_PHONEME_TIMING_EDITS: {
     mutation(state, { targets, trackId }) {
@@ -2111,7 +2119,7 @@ export const songStore = createPartialStore<SongStoreTypes>({
   SING_STOP_AUDIO: {
     async action({ state, getters, mutations }) {
       if (hosted) {
-        send("stop");
+        if (!replacing.song) send("stop");
         return;
       }
       if (!state.nowPlaying) {
