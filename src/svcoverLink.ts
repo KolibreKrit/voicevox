@@ -15,7 +15,7 @@
  * - `phrases` {revision, busy, phrases}: every phrase, in no order, with the times of its first
  *   note's start and last note's end. `busy` stays true until the last edit is
  *   sung or has failed. A key left out of this list can come again later, with its voice and query.
- * - `selected` {track}, `play`, `stop`, and `seek` {seconds}.
+ * - `selected` {revision, track}, `play`, `stop`, and `seek` {seconds}.
  */
 import { nextTick, toRaw, watch } from "vue";
 import { playheadPosition, singingVoiceOf } from "@/store/song";
@@ -55,6 +55,7 @@ const compact = (timings: PhonemeTiming[]) =>
 /** Sends the song, its phrases and their singing to the app, and takes the app's calls. */
 export const connect = (store: Store) => {
   let revision = 0;
+  let singingFirst = false;
   const sentVoices = new Set<string>();
   const sentQueries = new Map<string, string>();
   let sentTracks = new Map<TrackId, string>();
@@ -153,7 +154,10 @@ export const connect = (store: Store) => {
       if (!keys.has(key)) sentQueries.delete(key);
     send("phrases", {
       revision,
-      busy: store.state.nowRendering || store.state.startRenderingRequested,
+      busy:
+        singingFirst ||
+        store.state.nowRendering ||
+        store.state.startRenderingRequested,
       phrases: list,
     });
   };
@@ -198,9 +202,20 @@ export const connect = (store: Store) => {
   watch(
     () => store.getters.SELECTED_TRACK_ID,
     (track) => {
-      if (!opening) send("selected", { track });
+      if (!opening) send("selected", { revision, track });
     },
   );
+
+  /** Until the opened song's first round of singing ends, `phrases` may be empty or the last song's. */
+  const singFirst = (opened: number) => {
+    singingFirst = true;
+    const sung = () => {
+      if (opened !== revision) return;
+      singingFirst = false;
+      queuePhrases();
+    };
+    void store.actions.RENDER().then(sung, sung);
+  };
 
   const open = async (text: string, next: number, selected: string) => {
     opening = true;
@@ -226,12 +241,16 @@ export const connect = (store: Store) => {
       sentTracks = new Map();
       sentVoices.clear();
       sentQueries.clear();
+      singFirst(next);
     }
     opening = false;
     send("opened", { revision: next, opened: reason === "", reason });
     if (reason === "") {
       sendProject();
-      send("selected", { track: store.getters.SELECTED_TRACK_ID });
+      send("selected", {
+        revision,
+        track: store.getters.SELECTED_TRACK_ID,
+      });
       queuePhrases();
     }
   };

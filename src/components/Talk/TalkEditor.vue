@@ -164,6 +164,7 @@ import {
 } from "@/domain/hotkeyAction";
 import { isElectron } from "@/helpers/platform";
 import { dragAndDropReorder } from "@/helpers/reorderHelper";
+import { hosted } from "@/svcover";
 
 const props = defineProps<{
   isEnginesReady: boolean;
@@ -614,7 +615,7 @@ watch(
   () => [store.state.altPortInfos, store.state.isVuexReady],
   async () => {
     // この watch がエンジンが起動した時 (=> 設定ファイルを読み込む前) に発火して, "今後この通知をしない" を無視するのを防ぐ
-    if (!store.state.isVuexReady) return;
+    if (!store.state.isVuexReady || hosted) return;
 
     // "今後この通知をしない" を考慮
     if (store.state.confirmedTips.engineStartedOnAltPort) return;
