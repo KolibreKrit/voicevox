@@ -988,33 +988,42 @@ onMounted(() => {
 // 最初のonActivatedか判断するためのフラグ
 let firstActivation = true;
 
+// 初期スクロール位置を設定（C4が上から2/3の位置になるようにする）
+const scrollToInitialPosition = (sequencerBodyElement: HTMLElement) => {
+  const clientHeight = sequencerBodyElement.clientHeight;
+  const c4BaseY = noteNumberToBaseY(60);
+  const clientBaseHeight = clientHeight / zoomY.value;
+  const scrollBaseY = c4BaseY - clientBaseHeight * (2 / 3);
+  sequencerBodyElement.scrollTo(0, scrollBaseY * zoomY.value);
+};
+
 // スクロール位置を設定する
 onActivated(() => {
   const sequencerBodyElement = sequencerBody.value;
   if (!sequencerBodyElement) {
     throw new Error("sequencerBodyElement is null.");
   }
-  let xToScroll = 0;
-  let yToScroll = 0;
-  if (firstActivation) {
-    // 初期スクロール位置を設定（C4が上から2/3の位置になるようにする）
-    const clientHeight = sequencerBodyElement.clientHeight;
-    const c4BaseY = noteNumberToBaseY(60);
-    const clientBaseHeight = clientHeight / zoomY.value;
-    const scrollBaseY = c4BaseY - clientBaseHeight * (2 / 3);
-    xToScroll = 0;
-    yToScroll = scrollBaseY * zoomY.value;
-
-    firstActivation = false;
-  } else {
+  if (!firstActivation) {
     // スクロール位置を復帰
-    xToScroll = scrollX.value;
-    yToScroll = scrollY.value;
+    const xToScroll = scrollX.value;
+    const yToScroll = scrollY.value;
+    void nextTick(() => {
+      sequencerBodyElement.scrollTo(xToScroll, yToScroll);
+    });
+    return;
   }
-  // 実際にスクロールする
-  void nextTick(() => {
-    sequencerBodyElement.scrollTo(xToScroll, yToScroll);
+  firstActivation = false;
+  if (sequencerBodyElement.clientHeight > 0) {
+    void nextTick(() => scrollToInitialPosition(sequencerBodyElement));
+    return;
+  }
+  // SVCoverEditor can open the editor while its panel is hidden and has no height yet.
+  const shown = new ResizeObserver(() => {
+    if (sequencerBodyElement.clientHeight === 0) return;
+    shown.disconnect();
+    scrollToInitialPosition(sequencerBodyElement);
   });
+  shown.observe(sequencerBodyElement);
 });
 
 // リスナー登録
