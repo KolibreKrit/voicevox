@@ -18,6 +18,7 @@ type Link = {
   open: (text: string, next: number, selected: string) => void;
   retime: (asked: object) => void;
   transport: (seconds: number, playing: boolean) => void;
+  stage: (frame: object | null) => void;
 };
 
 const { sent } = vi.hoisted(() => {
@@ -179,4 +180,29 @@ test("a song as slow as the app allows opens, and one that can't says so", async
   expect(last("opened")).toMatchObject({ opened: true });
   await open(6, 5);
   expect(last("opened")).toMatchObject({ opened: false });
+});
+
+test("Showcase frames read the current song without editing or rendering it", async () => {
+  await open(42);
+  await settled(1);
+  const { stage } = link();
+  const { stage: view } = await import("@/svcover");
+  const request = {
+    revision: 42,
+    edit: 1,
+    rolls: [{ track: 1, left: 0, right: 4, high: 72, low: 48, head: 1 }],
+  };
+  sent.length = 0;
+  stage(request);
+  expect(view.value).toEqual(request);
+  stage({ ...request, revision: 41, rolls: [] });
+  expect(view.value).toEqual(request);
+  stage(null);
+  expect(view.value).toBeUndefined();
+  await Promise.resolve();
+  expect(
+    sent.filter((m) =>
+      ["project", "phrases", "voice", "selected", "play"].includes(m.type),
+    ),
+  ).toEqual([]);
 });

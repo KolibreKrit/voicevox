@@ -185,7 +185,7 @@ const toPitchDataMap = async (framewiseData: number[], frameRate: number) => {
   return pitchDataMap;
 };
 
-const generateOriginalPitchDataMap = async () => {
+const originalFrames = computed(() => {
   const unvoicedPhonemes = UNVOICED_PHONEMES;
   const frameRate = editorFrameRate.value; // f0（元のピッチ）はエディターのフレームレートで表示する
 
@@ -236,8 +236,37 @@ const generateOriginalPitchDataMap = async () => {
       }
     }
   }
-  return await toPitchDataMap(framewiseData, frameRate);
-};
+  return framewiseData;
+});
+const generateOriginalPitchDataMap = async () =>
+  toPitchDataMap(originalFrames.value, editorFrameRate.value);
+const emit = defineEmits<{
+  curve: [runs: { on: number; step: number; values: number[] }[]];
+}>();
+watch(
+  [originalFrames, pitchEditData],
+  ([sung, edit]) => {
+    const runs: { on: number; step: number; values: number[] }[] = [];
+    const step = 1 / editorFrameRate.value;
+    let run: (typeof runs)[number] | undefined;
+    for (let i = 0; i < sung.length; i++) {
+      if (!(sung[i] > 0)) {
+        run = undefined;
+        continue;
+      }
+      if (!run) {
+        run = { on: i * step, step, values: [] };
+        runs.push(run);
+      }
+      run.values.push(frequencyToNoteNumber(edit[i] > 0 ? edit[i] : sung[i]));
+    }
+    emit(
+      "curve",
+      runs.filter((run) => run.values.length > 1),
+    );
+  },
+  { immediate: true },
+);
 
 const generatePitchEditDataMap = async () => {
   const frameRate = editorFrameRate.value;

@@ -1,3 +1,4 @@
+import { shallowRef } from "vue";
 /**
  * What changes when SVCoverEditor shows this editor in its web view.
  *
@@ -101,3 +102,23 @@ export const takeEditCommands = (actions: {
   );
   return () => stop.abort();
 };
+
+export type StageRoll = {
+  track: number;
+  left: number;
+  right: number;
+  high: number;
+  low: number;
+  head: number;
+  y: number;
+  height: number;
+  width: number;
+};
+export type StageFrame = {
+  revision: number;
+  edit: number;
+  sequence: number;
+  crop: boolean;
+  rolls: StageRoll[];
+};
+export const stage = shallowRef<StageFrame>();

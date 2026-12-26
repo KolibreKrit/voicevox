@@ -1,5 +1,15 @@
 <template>
+  <Teleport v-if="stage" to="body">
+    <StageRoll
+      v-for="roll in stage.rolls"
+      :key="roll.track"
+      :frame="stage"
+      :roll
+      :bar="sequencerBody?.getBoundingClientRect().top ?? 0"
+    />
+  </Teleport>
   <QSplitter
+    v-bind="$attrs"
     :modelValue="isParameterPanelOpen ? parameterPanelHeight : 0"
     reverse
     unit="px"
@@ -250,6 +260,7 @@ import {
   watch,
   provide,
 } from "vue";
+import StageRoll from "./StageRoll.vue";
 import SequencerParameterPanel from "@/components/Song/SequencerParameterPanel.vue";
 import SequencerGridSpacer from "@/components/Song/SequencerGridSpacer.vue";
 import ContextMenu, {
@@ -293,7 +304,7 @@ import SequencerToolPalette from "@/components/Song/SequencerToolPalette.vue";
 import { isOnCommandOrCtrlKeyDown } from "@/store/utility";
 import { createLogger } from "@/helpers/log";
 import { useHotkeyManager } from "@/plugins/hotkeyPlugin";
-import { takeEditCommands } from "@/svcover";
+import { stage, takeEditCommands } from "@/svcover";
 import { useSequencerStateMachine } from "@/composables/useSequencerStateMachine";
 import type {
   PositionOnSequencer,
@@ -947,6 +958,7 @@ const onScroll = (event: Event) => {
 
 // オートスクロール
 watch(playheadTicks, (newPlayheadPosition) => {
+  if (stage.value) return;
   const sequencerBodyElement = sequencerBody.value;
   if (!sequencerBodyElement) {
     if (import.meta.env.DEV) {

@@ -25,7 +25,7 @@ import type { Store } from "@/store";
 import type { Phrase } from "@/store/type";
 import type { PhonemeTimingEdit } from "@/domain/project/type";
 import { applySongProjectToStore } from "@/store/project";
-import { replacing, send } from "@/svcover";
+import { replacing, send, stage, type StageFrame } from "@/svcover";
 import { toProjectFileTrack } from "@/infrastructures/projectFile/conversion";
 import {
   adjustPhonemeTimings,
@@ -221,6 +221,7 @@ export const connect = (store: Store) => {
   };
 
   const open = async (text: string, next: number, selected: string) => {
+    stage.value = undefined;
     opening = true;
     replacing.song = true;
     let reason = "";
@@ -263,6 +264,22 @@ export const connect = (store: Store) => {
   let opens = Promise.resolve();
   Object.assign(window, {
     svcover: {
+      stage: (frame: StageFrame | null) => {
+        if (!frame) stage.value = undefined;
+        else if (
+          frame.revision === revision &&
+          frame.edit === edit &&
+          frame.rolls.length > 0 &&
+          frame.rolls.length <= 2 &&
+          frame.rolls.every(
+            (r) =>
+              store.state.trackOrder[r.track - 1] != undefined &&
+              r.left < r.right &&
+              r.high > r.low,
+          )
+        )
+          stage.value = frame;
+      },
       /** Replaces the song, and Undo's history with it. `selected` names the track to show. */
       open: (text: string, next: number, selected: string) => {
         opens = opens.then(() => open(text, next, selected));
