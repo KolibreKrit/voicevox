@@ -16,6 +16,7 @@
  * - `phrases` {revision, edit, busy, phrases}: every phrase of that edit, in no order, with the times of its
  *   first note's start and last note's end. `busy` stays true until the edit is sung or has failed. One follows
  *   every `project`. A key left out of this list can come again later, with its voice and query.
+ * - `stageView`, `stagePitch`: canvas bounds or voiced pitch runs for the revision, edit, sequence and track.
  * - `retimed` {revision, edit, applied}: the answer to `retime`.
  * - `selected` {revision, track}, `play`, `stop`, and `seek` {seconds}.
  */
@@ -25,7 +26,7 @@ import type { Store } from "@/store";
 import type { Phrase } from "@/store/type";
 import type { PhonemeTimingEdit } from "@/domain/project/type";
 import { applySongProjectToStore } from "@/store/project";
-import { replacing, send } from "@/svcover";
+import { replacing, send, stage, type StageFrame } from "@/svcover";
 import { toProjectFileTrack } from "@/infrastructures/projectFile/conversion";
 import {
   adjustPhonemeTimings,
@@ -221,6 +222,7 @@ export const connect = (store: Store) => {
   };
 
   const open = async (text: string, next: number, selected: string) => {
+    stage.value = undefined;
     opening = true;
     replacing.song = true;
     let reason = "";
@@ -263,6 +265,22 @@ export const connect = (store: Store) => {
   let opens = Promise.resolve();
   Object.assign(window, {
     svcover: {
+      stage: (frame: StageFrame | null) => {
+        if (!frame) stage.value = undefined;
+        else if (
+          frame.revision === revision &&
+          frame.edit === edit &&
+          frame.rolls.length > 0 &&
+          frame.rolls.length <= 2 &&
+          frame.rolls.every(
+            (roll) =>
+              store.state.trackOrder[roll.track - 1] != undefined &&
+              roll.left < roll.right &&
+              roll.high > roll.low,
+          )
+        )
+          stage.value = frame;
+      },
       /** Replaces the song, and Undo's history with it. `selected` names the track to show. */
       open: (text: string, next: number, selected: string) => {
         opens = opens.then(() => open(text, next, selected));
@@ -289,9 +307,11 @@ export const connect = (store: Store) => {
         });
       },
       transport: (seconds: number, playing: boolean) => {
-        playheadPosition.value = store.getters.SECOND_TO_TICK(
-          Math.max(0, seconds),
-        );
+        // Stage rolls draw their own heads. Moving the hidden editor's head would scroll it on return.
+        if (!stage.value)
+          playheadPosition.value = store.getters.SECOND_TO_TICK(
+            Math.max(0, seconds),
+          );
         if (store.state.nowPlaying !== playing)
           store.mutations.SET_PLAYBACK_STATE({ nowPlaying: playing });
       },
