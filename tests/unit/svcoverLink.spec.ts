@@ -193,16 +193,26 @@ test("Showcase frames read the current song without editing or rendering it", as
     rolls: [{ track: 1, left: 0, right: 4, high: 72, low: 48, head: 1 }],
   };
   sent.length = 0;
+  link().transport(1, false);
+  const editingPosition = store.getters.PLAYHEAD_POSITION;
   stage(request);
+  link().transport(4, true);
+  expect(store.getters.PLAYHEAD_POSITION).toBe(editingPosition);
   expect(view.value).toEqual(request);
   stage({ ...request, revision: 41, rolls: [] });
   expect(view.value).toEqual(request);
   stage(null);
   expect(view.value).toBeUndefined();
+  link().transport(1, false);
+  expect(store.getters.PLAYHEAD_POSITION).toBe(editingPosition);
+  link().transport(2, false);
+  expect(store.getters.PLAYHEAD_POSITION).toBe(2 * editingPosition);
   await Promise.resolve();
   expect(
-    sent.filter((m) =>
-      ["project", "phrases", "voice", "selected", "play"].includes(m.type),
+    sent.filter((message) =>
+      ["project", "phrases", "voice", "selected", "play"].includes(
+        message.type,
+      ),
     ),
   ).toEqual([]);
 });

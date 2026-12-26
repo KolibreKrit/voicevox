@@ -103,6 +103,7 @@ export const takeEditCommands = (actions: {
   return () => stop.abort();
 };
 
+export type StagePitchRun = { on: number; step: number; values: number[] };
 export type StageRoll = {
   track: number;
   left: number;

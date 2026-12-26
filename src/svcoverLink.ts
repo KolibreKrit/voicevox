@@ -16,6 +16,7 @@
  * - `phrases` {revision, edit, busy, phrases}: every phrase of that edit, in no order, with the times of its
  *   first note's start and last note's end. `busy` stays true until the edit is sung or has failed. One follows
  *   every `project`. A key left out of this list can come again later, with its voice and query.
+ * - `stageView`, `stagePitch`: canvas bounds or voiced pitch runs for the revision, edit, sequence and track.
  * - `retimed` {revision, edit, applied}: the answer to `retime`.
  * - `selected` {revision, track}, `play`, `stop`, and `seek` {seconds}.
  */
@@ -272,10 +273,10 @@ export const connect = (store: Store) => {
           frame.rolls.length > 0 &&
           frame.rolls.length <= 2 &&
           frame.rolls.every(
-            (r) =>
-              store.state.trackOrder[r.track - 1] != undefined &&
-              r.left < r.right &&
-              r.high > r.low,
+            (roll) =>
+              store.state.trackOrder[roll.track - 1] != undefined &&
+              roll.left < roll.right &&
+              roll.high > roll.low,
           )
         )
           stage.value = frame;
@@ -306,9 +307,11 @@ export const connect = (store: Store) => {
         });
       },
       transport: (seconds: number, playing: boolean) => {
-        playheadPosition.value = store.getters.SECOND_TO_TICK(
-          Math.max(0, seconds),
-        );
+        // Stage rolls draw their own heads. Moving the hidden editor's head would scroll it on return.
+        if (!stage.value)
+          playheadPosition.value = store.getters.SECOND_TO_TICK(
+            Math.max(0, seconds),
+          );
         if (store.state.nowPlaying !== playing)
           store.mutations.SET_PLAYBACK_STATE({ nowPlaying: playing });
       },

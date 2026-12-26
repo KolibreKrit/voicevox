@@ -8,6 +8,7 @@
 import { ref, watch, computed, onUnmounted, onMounted } from "vue";
 import "pixi.js/unsafe-eval";
 import * as PIXI from "pixi.js";
+import type { StagePitchRun } from "@/svcover";
 import { useStore } from "@/store";
 import { frequencyToNoteNumber, secondToTick } from "@/song/music";
 import {
@@ -241,14 +242,14 @@ const originalFrames = computed(() => {
 const generateOriginalPitchDataMap = async () =>
   toPitchDataMap(originalFrames.value, editorFrameRate.value);
 const emit = defineEmits<{
-  curve: [runs: { on: number; step: number; values: number[] }[]];
+  curve: [runs: StagePitchRun[]];
 }>();
 watch(
   [originalFrames, pitchEditData],
   ([sung, edit]) => {
-    const runs: { on: number; step: number; values: number[] }[] = [];
+    const runs: StagePitchRun[] = [];
     const step = 1 / editorFrameRate.value;
-    let run: (typeof runs)[number] | undefined;
+    let run: StagePitchRun | undefined;
     for (let i = 0; i < sung.length; i++) {
       if (!(sung[i] > 0)) {
         run = undefined;

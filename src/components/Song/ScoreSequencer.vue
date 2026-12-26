@@ -5,7 +5,7 @@
       :key="roll.track"
       :frame="stage"
       :roll
-      :bar="sequencerBody?.getBoundingClientRect().top ?? 0"
+      :headerOffset="sequencerBody?.getBoundingClientRect().top ?? 0"
     />
   </Teleport>
   <QSplitter

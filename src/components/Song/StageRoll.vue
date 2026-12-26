@@ -22,10 +22,10 @@
           cursorClass=""
         />
       </div>
-      <SequencerPitch class="layer" :offsetX :offsetY @curve="curve" />
+      <SequencerPitch class="layer" :offsetX :offsetY @curve="sendPitchCurve" />
       <div
         class="head"
-        :style="{ left: (roll.head - roll.left) * unit + 'px' }"
+        :style="{ left: (roll.head - roll.left) * pixelsPerBeat + 'px' }"
       />
     </div>
   </div>
@@ -43,42 +43,50 @@ import {
   noteNumberToBaseY,
   tickToBaseX,
 } from "@/song/viewHelper";
-import { send, type StageRoll, type StageFrame } from "@/svcover";
+import {
+  send,
+  type StageRoll,
+  type StageFrame,
+  type StagePitchRun,
+} from "@/svcover";
 const props = defineProps<{
   roll: StageRoll;
   frame: StageFrame;
-  bar: number;
+  headerOffset: number;
 }>();
 const store = useStore();
 const canvas = ref<HTMLElement>();
 const id = computed(() => store.state.trackOrder[props.roll.track - 1]);
 const selected = computed(() => getOrThrow(store.state.tracks, id.value));
 const inset = computed(() =>
-  props.frame.crop || props.roll.y > 0 ? 0 : props.bar,
+  props.frame.crop || props.roll.y > 0 ? 0 : props.headerOffset,
 );
 const top = computed(() => props.roll.y + inset.value);
 const height = computed(() => Math.max(1, props.roll.height - inset.value));
 const width = computed(() => Math.max(1, props.roll.width - 48));
-const unit = computed(() => width.value / (props.roll.right - props.roll.left));
+const pixelsPerBeat = computed(
+  () => width.value / (props.roll.right - props.roll.left),
+);
 const zoomY = computed(
   () =>
     height.value / ((props.roll.high - props.roll.low) * getKeyBaseHeight()),
 );
-const offsetX = computed(() => props.roll.left * unit.value);
+const offsetX = computed(() => props.roll.left * pixelsPerBeat.value);
 const offsetY = computed(
   () => noteNumberToBaseY(props.roll.high) * zoomY.value,
 );
 const visible = computed(() =>
   selected.value.notes.filter(
-    (n) =>
-      n.position + n.duration >= props.roll.left * store.state.tpqn &&
-      n.position <= props.roll.right * store.state.tpqn,
+    (note) =>
+      note.position + note.duration >= props.roll.left * store.state.tpqn &&
+      note.position <= props.roll.right * store.state.tpqn,
   ),
 );
+// Each roll inherits the live store but selects and scales its own track without changing the editing view.
 const view = Object.create(store, {
   state: {
     value: Object.create(store.state, {
-      sequencerZoomX: { get: () => unit.value / tickToBaseX(1, 1) },
+      sequencerZoomX: { get: () => pixelsPerBeat.value / tickToBaseX(1, 1) },
       sequencerZoomY: { get: () => zoomY.value },
       sequencerEditTarget: { value: "PITCH" },
     }),
@@ -91,7 +99,7 @@ const view = Object.create(store, {
   },
 }) as Store;
 provide(storeKey, view);
-const stamp = () => ({
+const createStageStamp = () => ({
   revision: props.frame.revision,
   edit: props.frame.edit,
   sequence: props.frame.sequence,
@@ -101,7 +109,7 @@ watchPostEffect(() => {
   const box = canvas.value?.getBoundingClientRect();
   if (box && box.width > 0 && box.height > 0)
     send("stageView", {
-      ...stamp(),
+      ...createStageStamp(),
       ...props.roll,
       x: box.left,
       y: box.top,
@@ -109,8 +117,8 @@ watchPostEffect(() => {
       height: box.height,
     });
 });
-function curve(pitch: unknown) {
-  send("stagePitch", { ...stamp(), pitch });
+function sendPitchCurve(pitch: StagePitchRun[]) {
+  send("stagePitch", { ...createStageStamp(), pitch });
 }
 </script>
 <style scoped>
