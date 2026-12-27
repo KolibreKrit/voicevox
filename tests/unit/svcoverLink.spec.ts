@@ -18,6 +18,7 @@ type Link = {
   open: (text: string, next: number, selected: string) => void;
   retime: (asked: object) => void;
   transport: (seconds: number, playing: boolean) => void;
+  stage: (frame: object | null) => void;
 };
 
 const { sent } = vi.hoisted(() => {
@@ -36,7 +37,7 @@ const { sent } = vi.hoisted(() => {
   return { sent };
 });
 
-const { store } = await import("@/store");
+const { store, storeKey } = await import("@/store");
 const { connect } = await import("@/svcoverLink");
 const { createDefaultTrack } = await import("@/song/domain");
 const { toProjectFileTrack } =
@@ -50,7 +51,7 @@ const note: Note = {
   noteNumber: 60,
   lyric: "か",
 };
-const project = (bpm = 120) =>
+const project = (bpm = 120, second?: TrackId) =>
   JSON.stringify({
     appVersion: "0.26.3",
     talk: { audioKeys: [], audioItems: {} },
@@ -63,8 +64,9 @@ const project = (bpm = 120) =>
           ...createDefaultTrack(),
           notes: [note],
         }),
+        ...(second && { [second]: toProjectFileTrack(createDefaultTrack()) }),
       },
-      trackOrder: [track],
+      trackOrder: second ? [track, second] : [track],
     },
   });
 
@@ -179,4 +181,136 @@ test("a song as slow as the app allows opens, and one that can't says so", async
   expect(last("opened")).toMatchObject({ opened: true });
   await open(6, 5);
   expect(last("opened")).toMatchObject({ opened: false });
+});
+
+test("Showcase frames read the current song without editing or rendering it", async () => {
+  await open(42);
+  await settled(1);
+  const { stage } = link();
+  const { stage: view } = await import("@/svcover");
+  const request = {
+    revision: 42,
+    edit: 1,
+    rolls: [{ track: 1, left: 0, right: 4, high: 72, low: 48, head: 1 }],
+  };
+  sent.length = 0;
+  link().transport(1, false);
+  const editingPosition = store.getters.PLAYHEAD_POSITION;
+  stage(request);
+  link().transport(4, true);
+  expect(store.getters.PLAYHEAD_POSITION).toBe(editingPosition);
+  expect(view.value).toEqual(request);
+  stage({ ...request, revision: 41, rolls: [] });
+  expect(view.value).toEqual(request);
+  stage(null);
+  expect(view.value).toBeUndefined();
+  link().transport(1, false);
+  expect(store.getters.PLAYHEAD_POSITION).toBe(editingPosition);
+  link().transport(2, false);
+  expect(store.getters.PLAYHEAD_POSITION).toBe(2 * editingPosition);
+  await Promise.resolve();
+  expect(
+    sent.filter((message) =>
+      ["project", "phrases", "voice", "selected", "play"].includes(
+        message.type,
+      ),
+    ),
+  ).toEqual([]);
+});
+
+test("the toolbar follows each staged singer and beat without moving the editing head", async () => {
+  const { mount } = await import("@vue/test-utils");
+  const { nextTick } = await import("vue");
+  const { hotkeyPlugin } = await import("@/plugins/hotkeyPlugin");
+  const { default: Toolbar } =
+    await import("@/components/Song/ToolBar/ToolBar.vue");
+  const { default: SingerRow } =
+    await import("@/components/Song/TrackCard/SingerRow.vue");
+  const second = TrackId("00000000-0000-4000-8000-000000000006");
+  link().open(project(120, second), 44, track);
+  await vi.waitFor(() => expect(last("opened")?.revision).toBe(44));
+  await settled(1);
+  link().transport(1, false);
+  const head = store.getters.PLAYHEAD_POSITION;
+  const toolbar = mount(Toolbar, {
+    global: {
+      provide: { [storeKey]: store },
+      plugins: [hotkeyPlugin],
+      stubs: {
+        QToolbar: { template: "<div><slot /></div>" },
+        QBtn: true,
+        QIcon: true,
+        QSelect: true,
+        ContextMenu: true,
+        SingerRow: true,
+        EditTargetSwitcher: true,
+      },
+    },
+  });
+  const singers = () =>
+    toolbar
+      .findAllComponents(SingerRow)
+      .map((row) => String(row.props("trackId")));
+  const roll = {
+    track: 2,
+    left: 0,
+    right: 8,
+    high: 72,
+    low: 48,
+    head: 5.5,
+    y: 0,
+    height: 200,
+    width: 800,
+  };
+  const frame = { revision: 44, edit: 1, sequence: 1, crop: false };
+  try {
+    link().stage({ ...frame, rolls: [roll] });
+    link().transport(2.75, true);
+    await nextTick();
+    expect(singers()).toEqual([second]);
+    expect(toolbar.get(".playhead-position").text()).toBe("00:02.750");
+    link().stage({
+      ...frame,
+      sequence: 2,
+      rolls: [{ ...roll, track: 1 }, roll],
+    });
+    await nextTick();
+    expect(singers()).toEqual([track, second]);
+    expect(store.getters.PLAYHEAD_POSITION).toBe(head);
+    link().stage(null);
+    link().transport(1, false);
+    await nextTick();
+    expect(singers()).toEqual([track]);
+    expect(toolbar.get(".playhead-position").text()).toBe("00:01.000");
+  } finally {
+    link().stage(null);
+    toolbar.unmount();
+  }
+});
+
+test("a rejected second roll and a completed show preserve the edit and undo", async () => {
+  const second = TrackId("00000000-0000-4000-8000-000000000006");
+  link().open(project(120, second), 43, second);
+  await vi.waitFor(() => expect(last("opened")?.revision).toBe(43));
+  await settled(1);
+  await lyric("き");
+  await settled(2);
+  await store.actions.SELECT_TRACK({ trackId: second });
+  const { stage } = await import("@/svcover");
+  link().transport(1, false);
+  const head = store.getters.PLAYHEAD_POSITION;
+  const roll = { track: 1, left: 0, right: 4, high: 72, low: 48, head: 1 };
+  for (const track of [3, 2]) {
+    link().stage({ revision: 43, edit: 2, rolls: [roll, { ...roll, track }] });
+    expect(Boolean(stage.value)).toBe(track === 2);
+    if (stage.value) link().transport(4, true);
+    link().stage(null);
+    link().transport(1, false);
+    expect(store.getters.PLAYHEAD_POSITION).toBe(head);
+    expect(store.getters.SELECTED_TRACK_ID).toBe(second);
+    expect(store.state.tracks.get(second)?.notes).toEqual([]);
+    expect(store.getters.CAN_UNDO("song")).toBe(true);
+  }
+  await store.actions.UNDO({ editor: "song" });
+  expect(store.state.tracks.get(track)?.notes[0].lyric).toBe(note.lyric);
 });

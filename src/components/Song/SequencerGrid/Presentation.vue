@@ -12,7 +12,7 @@
     >
       <defs>
         <pattern
-          id="sequencer-grid-pattern-background"
+          :id="`${prefix}sequencer-grid-pattern-background`"
           patternUnits="userSpaceOnUse"
           :x="0"
           :width="gridCellWidth"
@@ -39,7 +39,7 @@
         </pattern>
         <pattern
           v-for="(pattern, patternIndex) in gridPatterns"
-          :id="`sequencer-grid-pattern-${patternIndex}`"
+          :id="`${prefix}sequencer-grid-pattern-${patternIndex}`"
           :key="`pattern-${patternIndex}`"
           patternUnits="userSpaceOnUse"
           :x="pattern.x"
@@ -74,7 +74,7 @@
         y="0"
         :width="gridWidth"
         :height="gridHeight"
-        :fill="`url(#sequencer-grid-pattern-background)`"
+        :fill="`url(#${prefix}sequencer-grid-pattern-background)`"
       />
       <!-- グリッドパターン -->
       <rect
@@ -84,7 +84,7 @@
         y="0"
         :width="gridPattern.width"
         :height="gridHeight"
-        :fill="`url(#${gridPattern.id})`"
+        :fill="`url(#${prefix}${gridPattern.id})`"
       />
       <!-- オクターブ線（グリッドの上に描画） -->
       <line
@@ -111,7 +111,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, toRef } from "vue";
+import { computed, toRef, useId } from "vue";
+const prefix = useId();
 import {
   getKeyBaseHeight,
   getNumKeys,

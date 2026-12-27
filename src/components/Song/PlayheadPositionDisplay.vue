@@ -28,7 +28,10 @@ import { useRootMiscSetting } from "@/composables/useRootMiscSetting";
 
 const store = useStore();
 
-const playheadTicks = computed(() => store.getters.PLAYHEAD_POSITION);
+const props = defineProps<{ ticks?: number }>();
+const playheadTicks = computed(
+  () => props.ticks ?? store.getters.PLAYHEAD_POSITION,
+);
 const [displayFormat, setDisplayFormat] = useRootMiscSetting(
   store,
   "playheadPositionDisplayFormat",
