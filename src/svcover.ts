@@ -123,3 +123,12 @@ export type StageFrame = {
   rolls: StageRoll[];
 };
 export const stage = shallowRef<StageFrame>();
+
+export const stageToolbar = <T>(order: readonly T[], tpqn: number) => {
+  const rolls = stage.value?.rolls;
+  if (!rolls?.length) return undefined;
+  return {
+    singers: rolls.map((roll) => order[roll.track - 1]),
+    ticks: rolls[0].head * tpqn,
+  };
+};

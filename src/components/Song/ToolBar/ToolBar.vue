@@ -9,7 +9,13 @@
         flat
         @click="toggleSidebar"
       />
-      <SingerRow :trackId="selectedTrackId" />
+      <template v-if="display?.singers.length === 2">
+        <template v-for="(id, i) in display.singers" :key="id">
+          <QIcon :name="i === 0 ? 'arrow_upward' : 'arrow_downward'" />
+          <SingerRow class="stage-singer" :trackId="id" />
+        </template>
+      </template>
+      <SingerRow v-else :trackId="display?.singers[0] ?? selectedTrackId" />
       <QInput
         v-if="!hosted"
         type="number"
@@ -100,7 +106,10 @@
         icon="loop"
         @click="toggleLoop"
       />
-      <PlayheadPositionDisplay class="song-playhead-position" />
+      <PlayheadPositionDisplay
+        :ticks="display?.ticks"
+        class="song-playhead-position"
+      />
     </div>
     <!-- settings for edit controls -->
     <div class="song-controls">
@@ -168,7 +177,7 @@ import SingerRow from "@/components/Song/TrackCard/SingerRow.vue";
 import { useHotkeyManager } from "@/plugins/hotkeyPlugin";
 import type { SequencerEditTarget } from "@/store/type";
 import { UnreachableError } from "@/type/utility";
-import { hosted } from "@/svcover";
+import { hosted, stageToolbar } from "@/svcover";
 
 const store = useStore();
 
@@ -231,6 +240,9 @@ const toggleSidebar = () => {
 
 const tempos = computed(() => store.state.tempos);
 const timeSignatures = computed(() => store.state.timeSignatures);
+const display = computed(() =>
+  stageToolbar(store.state.trackOrder, store.state.tpqn),
+);
 const selectedTrackId = computed(() => store.getters.SELECTED_TRACK_ID);
 const tpqn = computed(() => store.state.tpqn);
 const playheadTicks = computed(() => store.getters.PLAYHEAD_POSITION);
@@ -518,6 +530,12 @@ const snapTypeSelectModel = computed({
   align-items: center;
   display: flex;
   flex: 1;
+}
+
+.stage-singer {
+  flex: 0 1 160px;
+  grid-template-columns: 100% 0 0;
+  min-width: 0;
 }
 
 .song-player {

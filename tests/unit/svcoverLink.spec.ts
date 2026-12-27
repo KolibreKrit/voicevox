@@ -216,3 +216,34 @@ test("Showcase frames read the current song without editing or rendering it", as
     ),
   ).toEqual([]);
 });
+
+test("the toolbar follows each staged singer and beat without moving the editing head", async () => {
+  const { stageToolbar, stage } = await import("@/svcover");
+  const ids = ["lead", "reply"];
+  const roll = {
+    track: 2,
+    left: 0,
+    right: 8,
+    high: 72,
+    low: 48,
+    head: 5.5,
+    y: 0,
+    height: 200,
+    width: 800,
+  };
+  stage.value = {
+    revision: 1,
+    edit: 1,
+    sequence: 1,
+    crop: false,
+    rolls: [roll],
+  };
+  try {
+    expect(stageToolbar(ids, 480)).toEqual({ singers: ["reply"], ticks: 2640 });
+    stage.value = { ...stage.value, rolls: [{ ...roll, track: 1 }, roll] };
+    expect(stageToolbar(ids, 480)?.singers).toEqual(ids);
+  } finally {
+    stage.value = undefined;
+  }
+  expect(stageToolbar(ids, 480)).toBeUndefined();
+});
