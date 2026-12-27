@@ -51,7 +51,7 @@ const note: Note = {
   noteNumber: 60,
   lyric: "か",
 };
-const project = (bpm = 120) =>
+const project = (bpm = 120, second?: TrackId) =>
   JSON.stringify({
     appVersion: "0.26.3",
     talk: { audioKeys: [], audioItems: {} },
@@ -64,8 +64,9 @@ const project = (bpm = 120) =>
           ...createDefaultTrack(),
           notes: [note],
         }),
+        ...(second && { [second]: toProjectFileTrack(createDefaultTrack()) }),
       },
-      trackOrder: [track],
+      trackOrder: second ? [track, second] : [track],
     },
   });
 
@@ -246,4 +247,31 @@ test("the toolbar follows each staged singer and beat without moving the editing
     stage.value = undefined;
   }
   expect(stageToolbar(ids, 480)).toBeUndefined();
+});
+
+test("a rejected second roll and a completed show preserve the edit and undo", async () => {
+  const second = TrackId("00000000-0000-4000-8000-000000000006");
+  link().open(project(120, second), 43, second);
+  await vi.waitFor(() => expect(last("opened")?.revision).toBe(43));
+  await settled(1);
+  await lyric("き");
+  await settled(2);
+  await store.actions.SELECT_TRACK({ trackId: second });
+  const { stage } = await import("@/svcover");
+  link().transport(1, false);
+  const head = store.getters.PLAYHEAD_POSITION;
+  const roll = { track: 1, left: 0, right: 4, high: 72, low: 48, head: 1 };
+  for (const track of [3, 2]) {
+    link().stage({ revision: 43, edit: 2, rolls: [roll, { ...roll, track }] });
+    expect(Boolean(stage.value)).toBe(track === 2);
+    if (stage.value) link().transport(4, true);
+    link().stage(null);
+    link().transport(1, false);
+    expect(store.getters.PLAYHEAD_POSITION).toBe(head);
+    expect(store.getters.SELECTED_TRACK_ID).toBe(second);
+    expect(store.state.tracks.get(second)?.notes).toEqual([]);
+    expect(store.getters.CAN_UNDO("song")).toBe(true);
+  }
+  await store.actions.UNDO({ editor: "song" });
+  expect(store.state.tracks.get(track)?.notes[0].lyric).toBe(note.lyric);
 });
