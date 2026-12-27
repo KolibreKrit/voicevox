@@ -37,7 +37,7 @@ const { sent } = vi.hoisted(() => {
   return { sent };
 });
 
-const { store } = await import("@/store");
+const { store, storeKey } = await import("@/store");
 const { connect } = await import("@/svcoverLink");
 const { createDefaultTrack } = await import("@/song/domain");
 const { toProjectFileTrack } =
@@ -219,8 +219,38 @@ test("Showcase frames read the current song without editing or rendering it", as
 });
 
 test("the toolbar follows each staged singer and beat without moving the editing head", async () => {
-  const { stageToolbar, stage } = await import("@/svcover");
-  const ids = ["lead", "reply"];
+  const { mount } = await import("@vue/test-utils");
+  const { nextTick } = await import("vue");
+  const { hotkeyPlugin } = await import("@/plugins/hotkeyPlugin");
+  const { default: Toolbar } =
+    await import("@/components/Song/ToolBar/ToolBar.vue");
+  const { default: SingerRow } =
+    await import("@/components/Song/TrackCard/SingerRow.vue");
+  const second = TrackId("00000000-0000-4000-8000-000000000006");
+  link().open(project(120, second), 44, track);
+  await vi.waitFor(() => expect(last("opened")?.revision).toBe(44));
+  await settled(1);
+  link().transport(1, false);
+  const head = store.getters.PLAYHEAD_POSITION;
+  const toolbar = mount(Toolbar, {
+    global: {
+      provide: { [storeKey]: store },
+      plugins: [hotkeyPlugin],
+      stubs: {
+        QToolbar: { template: "<div><slot /></div>" },
+        QBtn: true,
+        QIcon: true,
+        QSelect: true,
+        ContextMenu: true,
+        SingerRow: true,
+        EditTargetSwitcher: true,
+      },
+    },
+  });
+  const singers = () =>
+    toolbar
+      .findAllComponents(SingerRow)
+      .map((row) => String(row.props("trackId")));
   const roll = {
     track: 2,
     left: 0,
@@ -232,21 +262,30 @@ test("the toolbar follows each staged singer and beat without moving the editing
     height: 200,
     width: 800,
   };
-  stage.value = {
-    revision: 1,
-    edit: 1,
-    sequence: 1,
-    crop: false,
-    rolls: [roll],
-  };
+  const frame = { revision: 44, edit: 1, sequence: 1, crop: false };
   try {
-    expect(stageToolbar(ids, 480)).toEqual({ singers: ["reply"], ticks: 2640 });
-    stage.value = { ...stage.value, rolls: [{ ...roll, track: 1 }, roll] };
-    expect(stageToolbar(ids, 480)?.singers).toEqual(ids);
+    link().stage({ ...frame, rolls: [roll] });
+    link().transport(2.75, true);
+    await nextTick();
+    expect(singers()).toEqual([second]);
+    expect(toolbar.get(".playhead-position").text()).toBe("00:02.750");
+    link().stage({
+      ...frame,
+      sequence: 2,
+      rolls: [{ ...roll, track: 1 }, roll],
+    });
+    await nextTick();
+    expect(singers()).toEqual([track, second]);
+    expect(store.getters.PLAYHEAD_POSITION).toBe(head);
+    link().stage(null);
+    link().transport(1, false);
+    await nextTick();
+    expect(singers()).toEqual([track]);
+    expect(toolbar.get(".playhead-position").text()).toBe("00:01.000");
   } finally {
-    stage.value = undefined;
+    link().stage(null);
+    toolbar.unmount();
   }
-  expect(stageToolbar(ids, 480)).toBeUndefined();
 });
 
 test("a rejected second roll and a completed show preserve the edit and undo", async () => {
