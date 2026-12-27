@@ -429,10 +429,15 @@ export function adjustPhonemeTimings(
   }
 }
 
-export function editedPhonemeTimings(
+type PhraseBounds = Pick<
+  Phrase,
+  "minNonPauseStartFrame" | "maxNonPauseEndFrame"
+>;
+
+export function computeEditedPhonemeTimings(
   query: EditorFrameAudioQuery,
   edits: PhonemeTimingEditData,
-  phrase: Pick<Phrase, "minNonPauseStartFrame" | "maxNonPauseEndFrame">,
+  phrase: PhraseBounds,
 ) {
   const timings = toPhonemeTimings(query.phonemes);
   applyPhonemeTimingEdit(timings, edits, query.frameRate);
@@ -442,6 +447,14 @@ export function editedPhonemeTimings(
     phrase.maxNonPauseEndFrame,
   );
   return timings;
+}
+
+export function getEditedPhonemes(
+  query: EditorFrameAudioQuery,
+  edits: PhonemeTimingEditData,
+  phrase: PhraseBounds,
+) {
+  return toPhonemes(computeEditedPhonemeTimings(query, edits, phrase));
 }
 
 /**

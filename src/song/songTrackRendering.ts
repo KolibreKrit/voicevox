@@ -20,7 +20,7 @@ import {
 } from "@/song/utility";
 import {
   adjustPhonemeTimings,
-  editedPhonemeTimings,
+  getEditedPhonemes,
   applyPitchEdit,
   applyVolumeEdit,
   calculatePhraseKey,
@@ -652,8 +652,10 @@ const generateSingingPitchSource = (
   // phrase のデータを直接変更しないよう、作業用コピーを作る
   const clonedQuery = structuredClone(phrase.query);
 
-  clonedQuery.phonemes = toPhonemes(
-    editedPhonemeTimings(clonedQuery, track.phonemeTimingEditData, phrase),
+  clonedQuery.phonemes = getEditedPhonemes(
+    clonedQuery,
+    track.phonemeTimingEditData,
+    phrase,
   );
 
   return {
@@ -695,8 +697,10 @@ const generateSingingVolumeSource = (
 
   clonedQuery.f0 = clonedSingingPitch;
 
-  clonedQuery.phonemes = toPhonemes(
-    editedPhonemeTimings(clonedQuery, track.phonemeTimingEditData, phrase),
+  clonedQuery.phonemes = getEditedPhonemes(
+    clonedQuery,
+    track.phonemeTimingEditData,
+    phrase,
   );
 
   applyPitchEdit(
@@ -748,8 +752,10 @@ const generateSingingVoiceSource = (
   clonedQuery.f0 = clonedSingingPitch;
   clonedQuery.volume = clonedSingingVolume;
 
-  clonedQuery.phonemes = toPhonemes(
-    editedPhonemeTimings(clonedQuery, track.phonemeTimingEditData, phrase),
+  clonedQuery.phonemes = getEditedPhonemes(
+    clonedQuery,
+    track.phonemeTimingEditData,
+    phrase,
   );
 
   applyPitchEdit(

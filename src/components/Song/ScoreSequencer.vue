@@ -526,7 +526,7 @@ onUnmounted(() => {
 
 const NOTE_RENDER_MARGIN = 100;
 
-const noteIsVisible = (note: Note) => {
+const isNoteVisible = (note: Note) => {
   const x = tickToBaseX(note.position, tpqn.value) * zoomX.value;
   const endX =
     tickToBaseX(note.position + note.duration, tpqn.value) * zoomX.value;
@@ -545,11 +545,11 @@ const visibleNotesInSelectedTrack = computed(() => {
     editTarget.value === "NOTE"
       ? notesInSelectedTrackWithPreview.value
       : notesInSelectedTrack.value;
-  return notes.filter(noteIsVisible);
+  return notes.filter(isNoteVisible);
 });
 
 const visibleNotesInOtherTracks = computed(() =>
-  notesInOtherTracks.value.filter(noteIsVisible),
+  notesInOtherTracks.value.filter(isNoteVisible),
 );
 
 // ステートマシン
