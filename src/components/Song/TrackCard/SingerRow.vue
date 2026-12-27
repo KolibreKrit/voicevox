@@ -1,11 +1,19 @@
 <template>
-  <div class="singer-row" :aria-busy="props.isSingerLoading">
+  <div
+    class="singer-row"
+    :class="{ hosted }"
+    :aria-busy="props.isSingerLoading"
+  >
     <CharacterSelectMenu :trackId="props.trackId">
       <button
         type="button"
         class="zone singer-zone"
         :disabled="uiLocked || props.isSingerLoading"
-        :aria-label="props.isSingerLoading ? 'Loading singer' : undefined"
+        :aria-label="
+          props.isSingerLoading
+            ? getEditorText('シンガー読み込み中', 'Loading singer')
+            : undefined
+        "
       >
         <SongSkeleton v-if="props.isSingerLoading" width="32px" height="32px" />
         <SongAvatar v-else size="32px" :src="singerStyle?.iconPath" />
@@ -26,11 +34,15 @@
         type="button"
         class="zone settings-zone"
         :disabled="uiLocked || props.isSingerLoading"
-        :aria-label="props.isSingerLoading ? 'Loading phrasing' : undefined"
+        :aria-label="
+          props.isSingerLoading
+            ? getEditorText('歌い方読み込み中', 'Loading phrasing')
+            : undefined
+        "
       >
         <span class="settings-summary">
           <span class="summary-line">
-            Phrasing
+            {{ getEditorText("歌い方", "Phrasing") }}
             <SongSkeleton
               v-if="props.isSingerLoading"
               class="teacher-skeleton"
@@ -42,11 +54,11 @@
             }}</span>
           </span>
           <span class="summary-line">
-            Level
+            {{ getEditorText("声量", "Level") }}
             <span class="summary-value adjustment-value">{{
               formatAdjustment(track.volumeRangeAdjustment)
             }}</span>
-            Range
+            {{ getEditorText("音域", "Range") }}
             <span class="summary-value adjustment-value">{{
               formatAdjustment(track.keyRangeAdjustment)
             }}</span>
@@ -61,7 +73,7 @@
 import { computed } from "vue";
 import CharacterSelectMenu from "../CharacterMenuButton/CharacterSelectMenu.vue";
 import SingingSettingsPopover from "../SingingSettings/Popover.vue";
-import { englishName } from "@/svcover";
+import { getEditorText, getEnglishName, hosted } from "@/svcover";
 import SongAvatar from "@/components/SongBase/SongAvatar.vue";
 import SongSkeleton from "@/components/SongBase/SongSkeleton.vue";
 import { getOrThrow } from "@/helpers/mapHelper";
@@ -110,10 +122,11 @@ const singerStyle = computed(() => {
 
 const singerName = computed(() => {
   if (singer.value == undefined) {
-    return "None";
+    return getEditorText("未設定", "None");
   }
-  return englishName(
-    characterInfo.value?.metas.speakerName ?? "Unknown singer",
+  return getEnglishName(
+    characterInfo.value?.metas.speakerName ??
+      getEditorText("不明なキャラクター", "Unknown singer"),
   );
 });
 
@@ -126,21 +139,21 @@ const singingTeacherName = computed(() => {
   const currentSinger = singer.value;
   const singingTeacher = track.value.singingTeacher;
   if (currentSinger == undefined || singingTeacher == undefined) {
-    return "None";
+    return getEditorText("未設定", "None");
   }
 
   if (store.state.characterInfos[currentSinger.engineId] == undefined) {
-    return "Unknown singer";
+    return getEditorText("不明なキャラクター", "Unknown singer");
   }
   const teacherCharacterInfo = store.getters.CHARACTER_INFO(
     currentSinger.engineId,
     singingTeacher.styleId,
   );
   if (teacherCharacterInfo == undefined) {
-    return "Unknown singer";
+    return getEditorText("不明なキャラクター", "Unknown singer");
   }
 
-  return englishName(teacherCharacterInfo.metas.speakerName);
+  return getEnglishName(teacherCharacterInfo.metas.speakerName);
 });
 
 const formatAdjustment = (value: number) => {
@@ -190,8 +203,12 @@ const formatAdjustment = (value: number) => {
 }
 
 .settings-zone {
-  width: 146px;
+  width: 112px;
   padding: 0 song-vars.$space-6;
+}
+
+.hosted .settings-zone {
+  width: 146px;
 }
 
 .singer-info,

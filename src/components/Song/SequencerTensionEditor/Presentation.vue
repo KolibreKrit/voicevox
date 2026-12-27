@@ -71,6 +71,7 @@ import {
   useTensionEditorPointerInput,
   type TensionEditorPointerEvent,
 } from "./useTensionEditorPointerInput";
+import { getEditorText } from "@/svcover";
 import ContextMenu, {
   type ContextMenuItemData,
 } from "@/components/Menu/ContextMenu/Presentation.vue";
@@ -576,7 +577,7 @@ onUnmounted(() => {
 const contextMenuData = computed<ContextMenuItemData[]>(() => [
   {
     type: "button",
-    label: "Draw tension",
+    label: getEditorText("テンション描画ツール", "Draw tension"),
     onClick: () => {
       contextMenu.value?.hide();
       emit("update:tool", "DRAW");
@@ -585,7 +586,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => [
   },
   {
     type: "button",
-    label: "Erase tension",
+    label: getEditorText("テンション削除ツール", "Erase tension"),
     onClick: () => {
       contextMenu.value?.hide();
       emit("update:tool", "ERASE");

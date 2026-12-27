@@ -4,7 +4,7 @@
       <div class="sidebar-toggle">
         <SongIconButton
           :icon="isSidebarOpen ? 'menu_open' : 'menu'"
-          label="Tracks"
+          :label="getEditorText('トラック一覧', 'Tracks')"
           @click="toggleSidebar"
         />
       </div>
@@ -57,13 +57,13 @@
         />
         <SongIconButton
           icon="undo"
-          label="Undo"
+          :label="getEditorText('元に戻す', 'Undo')"
           :disabled="!canUndo"
           @click="undo"
         />
         <SongIconButton
           icon="redo"
-          label="Redo"
+          :label="getEditorText('やり直す', 'Redo')"
           :disabled="!canRedo"
           @click="redo"
         />
@@ -102,10 +102,10 @@ import { UnreachableError } from "@/type/utility";
 
 defineProps<{ isSingerLoading: boolean }>();
 
-import { hosted, stageToolbar } from "@/svcover";
+import { getEditorText, hosted, getStageToolbar } from "@/svcover";
 const store = useStore();
 const display = computed(() =>
-  stageToolbar(store.state.trackOrder, store.state.tpqn),
+  getStageToolbar(store.state.trackOrder, store.state.tpqn),
 );
 
 const uiLocked = computed(() => store.getters.UI_LOCKED);

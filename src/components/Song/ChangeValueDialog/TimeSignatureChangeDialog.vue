@@ -1,8 +1,8 @@
 <template>
   <CommonDialog
     v-model="modelValue"
-    :title="props.mode === 'add' ? 'Add Time Signature' : 'Edit Time Signature'"
-    name="Time signature"
+    :title="props.mode === 'add' ? '拍子の追加' : '拍子の編集'"
+    name="拍子"
     :mode="props.mode"
     @ok="() => $emit('ok', { timeSignatureChange })"
     @hide="() => $emit('hide')"
@@ -16,7 +16,7 @@
       transitionShow="none"
       transitionHide="none"
       class="value-input"
-      aria-label="Beats per bar"
+      aria-label="拍子の分子"
     />
     <div class="q-px-sm">/</div>
     <QSelect
@@ -30,7 +30,7 @@
       transitionShow="none"
       transitionHide="none"
       class="value-input"
-      aria-label="Beat length"
+      aria-label="拍子の分母"
     />
   </CommonDialog>
 </template>

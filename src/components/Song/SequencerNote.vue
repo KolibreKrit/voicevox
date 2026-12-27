@@ -35,7 +35,7 @@
       transitionShow=""
       transitionHide=""
     >
-      Notes overlap
+      {{ getEditorText("ノートが重なっています", "Notes overlap") }}
     </QTooltip>
     <QTooltip
       v-if="hasPhraseError"
@@ -65,6 +65,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { getEditorText } from "@/svcover";
 import ContextMenu, {
   type ContextMenuItemData,
 } from "@/components/Menu/ContextMenu/Container.vue";
@@ -175,8 +176,14 @@ const noteLyric = computed(
 // 歌詞以外が原因のこともあるため、このノートの歌詞が正しくないときだけ歌詞について案内する
 const phraseErrorMessage = computed(() =>
   isSingleMoraLyric(noteLyric.value)
-    ? "VOICEVOX could not sing this phrase."
-    : "VOICEVOX could not sing this phrase. Give each note one Japanese kana.",
+    ? getEditorText(
+        "フレーズが生成できません。",
+        "VOICEVOX could not sing this phrase.",
+      )
+    : getEditorText(
+        "フレーズが生成できません。各ノートの歌詞はひらがな・カタカナ1文字と拗音までです。",
+        "VOICEVOX could not sing this phrase. Give each note one Japanese kana.",
+      ),
 );
 
 // 表示する歌詞。
@@ -208,7 +215,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
   return [
     {
       type: "button",
-      label: "Copy",
+      label: getEditorText("コピー", "Copy"),
       disabled: props.nowPreviewing,
       onClick: async () => {
         contextMenu.value?.hide();
@@ -218,7 +225,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
     },
     {
       type: "button",
-      label: "Cut",
+      label: getEditorText("切り取り", "Cut"),
       disabled: props.nowPreviewing,
       onClick: async () => {
         contextMenu.value?.hide();
@@ -229,7 +236,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
     { type: "separator" },
     {
       type: "button",
-      label: "Quantize",
+      label: getEditorText("クオンタイズ", "Quantize"),
       disabled: props.nowPreviewing || !props.isSelected,
       onClick: async () => {
         contextMenu.value?.hide();
@@ -240,7 +247,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
     { type: "separator" },
     {
       type: "button",
-      label: "Delete",
+      label: getEditorText("削除", "Delete"),
       disabled: props.nowPreviewing || !props.isSelected,
       onClick: async () => {
         contextMenu.value?.hide();

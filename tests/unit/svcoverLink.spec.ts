@@ -273,7 +273,10 @@ test("the toolbar follows each staged singer and beat without moving the editing
       provide: { [storeKey]: store },
       plugins: [hotkeyPlugin],
       stubs: {
-        SongIconButton: true,
+        SongIconButton: {
+          props: ["label"],
+          template: '<button :aria-label="label" />',
+        },
         SongIcon: true,
         ContextMenu: true,
         SingerRow: true,
@@ -297,6 +300,8 @@ test("the toolbar follows each staged singer and beat without moving the editing
   };
   const frame = { revision: 44, edit: 1, sequence: 1, crop: false };
   try {
+    expect(toolbar.find('[aria-label="Tracks"]').exists()).toBe(true);
+    expect(toolbar.find('[aria-label="Parameters"]').exists()).toBe(true);
     link().stage({ ...frame, rolls: [roll] });
     link().transport(2.75, true);
     await nextTick();

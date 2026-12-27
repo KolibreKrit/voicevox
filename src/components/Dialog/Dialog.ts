@@ -3,6 +3,7 @@ import SaveAllResultDialog from "./SaveAllResultDialog.vue";
 import QuestionDialog from "./TextDialog/QuestionDialog.vue";
 import MessageDialog from "./TextDialog/MessageDialog.vue";
 import type { DialogType } from "./TextDialog/common";
+import { getEditorText } from "@/svcover";
 import type { AudioKey, ConfirmedTips } from "@/type/preload";
 import type {
   AllActions,
@@ -60,7 +61,7 @@ export type NotifyAndNotShowAgainButtonOption = {
 
 /** メッセージを知らせるダイアログ */
 export const showMessageDialog = async (options: MessageDialogOptions) => {
-  options.ok ??= "Close";
+  options.ok ??= getEditorText("閉じる", "Close");
 
   const { promise, resolve } = Promise.withResolvers<void>();
   Dialog.create({
@@ -98,7 +99,7 @@ export const showErrorDialog = async (title: string, e: unknown) => {
 
 /** 続行することが望まれそうな場合の質問ダイアログ */
 export const showConfirmDialog = async (options: ConfirmDialogOptions) => {
-  options.cancel ??= "Cancel";
+  options.cancel ??= getEditorText("キャンセル", "Cancel");
 
   const { promise, resolve } = Promise.withResolvers<number>();
   Dialog.create({
@@ -124,7 +125,7 @@ export const showConfirmDialog = async (options: ConfirmDialogOptions) => {
 
 /** キャンセルすることが望まれそうな場合の質問ダイアログ */
 export const showWarningDialog = async (options: WarningDialogOptions) => {
-  options.cancel ??= "Cancel";
+  options.cancel ??= getEditorText("キャンセル", "Cancel");
 
   const { promise, resolve } = Promise.withResolvers<number>();
   Dialog.create({
@@ -310,7 +311,7 @@ const showWriteSuccessNotify = ({
     audio: "音声",
     text: "テキスト",
     project: "プロジェクト",
-    label: "Lab file",
+    label: getEditorText("labファイル", "Lab file"),
   };
   void actions.SHOW_NOTIFY_AND_NOT_SHOW_AGAIN_BUTTON({
     message: `${mediaTypeNames[mediaType]}を書き出しました`,
@@ -404,7 +405,7 @@ export const showNotifyAndNotShowAgainButton = (
         },
       },
       {
-        label: "Close",
+        label: getEditorText("閉じる", "Close"),
         color: "toast-button-display" + suffix,
       },
     ],

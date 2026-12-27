@@ -2,8 +2,14 @@
   <EditToolBar>
     <template #start>
       <SongToggleGroup v-model="editTarget" class="edit-target" type="single">
-        <SongToggleGroupItem label="Notes" value="NOTE" />
-        <SongToggleGroupItem label="Pitch" value="PITCH" />
+        <SongToggleGroupItem
+          :label="getEditorText('ノート', 'Notes')"
+          value="NOTE"
+        />
+        <SongToggleGroupItem
+          :label="getEditorText('ピッチ', 'Pitch')"
+          value="PITCH"
+        />
       </SongToggleGroup>
     </template>
     <!-- TODO: ツール名の語彙（描画・削除など）を、ピッチ・ボリューム・音素タイミングで揃える -->
@@ -11,14 +17,14 @@
       <template v-if="editTarget === 'NOTE'">
         <SongIconButton
           icon="arrow_selector_tool"
-          label="Select notes"
+          :label="getEditorText('選択優先', 'Select notes')"
           size="small"
           :pressed="noteTool === 'SELECT_FIRST'"
           @click="noteTool = 'SELECT_FIRST'"
         />
         <SongIconButton
           icon="stylus"
-          label="Draw notes"
+          :label="getEditorText('編集優先', 'Draw notes')"
           size="small"
           :pressed="noteTool === 'EDIT_FIRST'"
           @click="noteTool = 'EDIT_FIRST'"
@@ -27,14 +33,14 @@
       <template v-else-if="editTarget === 'PITCH'">
         <SongIconButton
           icon="stylus"
-          label="Draw pitch"
+          :label="getEditorText('ピッチ編集', 'Draw pitch')"
           size="small"
           :pressed="pitchTool === 'DRAW'"
           @click="pitchTool = 'DRAW'"
         />
         <SongIconButton
           icon="ink_eraser"
-          label="Erase pitch"
+          :label="getEditorText('ピッチ削除', 'Erase pitch')"
           size="small"
           :pressed="pitchTool === 'ERASE'"
           @click="pitchTool = 'ERASE'"
@@ -43,7 +49,12 @@
     </template>
     <template #end>
       <div class="snap-type">
-        <SongSelect v-model="snapType" size="small" flat label="Snap">
+        <SongSelect
+          v-model="snapType"
+          size="small"
+          flat
+          :label="getEditorText('スナップ', 'Snap')"
+        >
           <SongSelectItem
             v-for="option in snapTypeOptions"
             :key="option.value"
@@ -59,6 +70,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import EditToolBar from "../EditToolBar.vue";
+import { getEditorText } from "@/svcover";
 import SongToggleGroup from "@/components/SongBase/SongToggleGroup.vue";
 import SongToggleGroupItem from "@/components/SongBase/SongToggleGroupItem.vue";
 import SongIconButton from "@/components/SongBase/SongIconButton.vue";

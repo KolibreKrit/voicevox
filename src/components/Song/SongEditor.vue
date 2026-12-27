@@ -1,6 +1,10 @@
 <template>
   <SongHeader :isSingerLoading="!isCompletedInitialStartup" />
-  <div class="song-main" :class="{ 'sidebar-open': isSidebarOpen }">
+  <div
+    ref="songMain"
+    class="song-main"
+    :class="{ 'sidebar-open': isSidebarOpen }"
+  >
     <EngineStartupOverlay :isCompletedInitialStartup />
     <ExportOverlay />
 
@@ -22,21 +26,26 @@
       </template>
       <template #after>
         <!-- full-heightで高さをQSplitterの高さに揃える -->
-        <ScoreSequencer class="full-height" />
+        <ScoreSequencer
+          class="full-height"
+          :stageHeaderOffset="
+            stage && songMain ? songMain.getBoundingClientRect().top : 0
+          "
+        />
       </template>
     </QSplitter>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, ref, useTemplateRef, watch } from "vue";
 import SongHeader from "./SongHeader/SongHeader.vue";
 import ScoreSequencer from "./ScoreSequencer.vue";
 import SideBar from "./SideBar/SideBar.vue";
 import ExportOverlay from "./ExportOverlay.vue";
 import EngineStartupOverlay from "@/components/EngineStartupOverlay.vue";
 import { useStore } from "@/store";
-import { hosted } from "@/svcover";
+import { hosted, stage } from "@/svcover";
 import onetimeWatch from "@/helpers/onetimeWatch";
 import {
   DEFAULT_TPQN,
@@ -49,6 +58,7 @@ const props = defineProps<{
   isProjectFileLoaded: boolean | "waiting";
 }>();
 
+const songMain = useTemplateRef("songMain");
 const store = useStore();
 
 const isSidebarOpen = computed(() => store.state.isSongSidebarOpen);

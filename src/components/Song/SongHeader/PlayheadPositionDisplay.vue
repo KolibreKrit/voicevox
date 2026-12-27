@@ -15,6 +15,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from "vue";
+import { getEditorText } from "@/svcover";
 import ContextMenu, {
   type ContextMenuItemData,
 } from "@/components/Menu/ContextMenu/Container.vue";
@@ -95,7 +96,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
   return [
     {
       type: "button",
-      label: "Minutes:seconds",
+      label: getEditorText("分:秒", "Minutes:seconds"),
       disabled: displayFormat.value === "MINUTES_SECONDS",
       onClick: async () => {
         contextMenu.value?.hide();
@@ -105,7 +106,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
     },
     {
       type: "button",
-      label: "Bar.beat",
+      label: getEditorText("小節.拍", "Bar.beat"),
       disabled: displayFormat.value === "MEASURES_BEATS",
       onClick: async () => {
         contextMenu.value?.hide();

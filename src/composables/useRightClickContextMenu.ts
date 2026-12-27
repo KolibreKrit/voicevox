@@ -5,6 +5,7 @@
 
 import type { QInput } from "quasar";
 import { ref, type Ref, nextTick } from "vue";
+import { getEditorText } from "@/svcover";
 import type { MenuItemButton, MenuItemSeparator } from "@/components/Menu/type";
 import type ContextMenu from "@/components/Menu/ContextMenu/Container.vue";
 import { SelectionHelperForQInput } from "@/helpers/SelectionHelperForQInput";
@@ -33,13 +34,6 @@ export function useRightClickContextMenu(
 
     willFocusOrBlur.value = true;
 
-    const getMenuItemButton = (label: string) => {
-      const item = contextMenudata.value.find((item) => item.label === label);
-      if (item?.type !== "button")
-        throw new Error("コンテキストメニューアイテムの取得に失敗しました。");
-      return item;
-    };
-
     const text = inputSelection.getAsString();
 
     if (text.length > MAX_HEADER_LENGTH) {
@@ -56,13 +50,8 @@ export function useRightClickContextMenu(
       contextMenuHeader.value = text;
     }
 
-    if (inputSelection.isEmpty) {
-      getMenuItemButton("Cut").disabled = true;
-      getMenuItemButton("Copy").disabled = true;
-    } else {
-      getMenuItemButton("Cut").disabled = false;
-      getMenuItemButton("Copy").disabled = false;
-    }
+    const [cut, copy] = contextMenudata.value;
+    cut.disabled = copy.disabled = inputSelection.isEmpty;
   };
 
   const contextMenudata = ref<
@@ -76,7 +65,7 @@ export function useRightClickContextMenu(
   >([
     {
       type: "button",
-      label: "Cut",
+      label: getEditorText("切り取り", "Cut"),
       onClick: async () => {
         // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
         contextMenuRef.value?.hide();
@@ -86,7 +75,7 @@ export function useRightClickContextMenu(
     },
     {
       type: "button",
-      label: "Copy",
+      label: getEditorText("コピー", "Copy"),
       onClick: async () => {
         // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
         contextMenuRef.value?.hide();
@@ -96,7 +85,7 @@ export function useRightClickContextMenu(
     },
     {
       type: "button",
-      label: "Paste",
+      label: getEditorText("貼り付け", "Paste"),
       onClick: async () => {
         // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
         contextMenuRef.value?.hide();
@@ -107,7 +96,7 @@ export function useRightClickContextMenu(
     { type: "separator" },
     {
       type: "button",
-      label: "Select All",
+      label: getEditorText("全選択", "Select All"),
       onClick: async () => {
         // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
         contextMenuRef.value?.hide();

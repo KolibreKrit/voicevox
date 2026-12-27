@@ -26,7 +26,7 @@
         <QSpace />
         <QBtn
           unelevated
-          label="Cancel"
+          label="キャンセル"
           color="surface"
           textColor="display"
           class="text-no-wrap text-bold q-mr-sm"
@@ -65,7 +65,9 @@ defineEmits({
   ...useDialogPluginComponent.emitsObject,
 });
 
-const okText = computed(() => (props.mode === "edit" ? "Change" : "Add"));
+const okText = computed(() =>
+  props.mode === "edit" ? "変更する" : "追加する",
+);
 
 const handleOk = () => {
   onDialogOK();

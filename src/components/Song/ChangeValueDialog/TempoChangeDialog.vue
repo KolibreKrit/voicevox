@@ -1,8 +1,8 @@
 <template>
   <CommonDialog
     v-model="modelValue"
-    :title="props.mode === 'add' ? 'Add Tempo' : 'Edit Tempo'"
-    name="Tempo"
+    :title="props.mode === 'add' ? 'テンポの追加' : 'テンポの編集'"
+    name="テンポ"
     :mode="props.mode"
     @ok="() => $emit('ok', { tempoChange })"
     @hide="() => $emit('hide')"
@@ -13,7 +13,7 @@
       dense
       hideBottomSpace
       class="value-input"
-      aria-label="Tempo"
+      aria-label="テンポ"
     />
   </CommonDialog>
 </template>

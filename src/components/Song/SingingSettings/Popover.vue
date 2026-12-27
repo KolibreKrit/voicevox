@@ -3,10 +3,12 @@
     <slot />
     <template #content>
       <div ref="content" class="settings">
-        <span class="field-label">Phrasing</span>
+        <span class="field-label">{{
+          getEditorText("歌い方", "Phrasing")
+        }}</span>
         <SongSelect
           :modelValue="singingTeacherStyleId"
-          aria-label="Phrasing"
+          :aria-label="getEditorText('歌い方', 'Phrasing')"
           :disabled="uiLocked || singingTeacherOptions.length === 0"
           @update:modelValue="setSingingTeacher"
         >
@@ -23,7 +25,7 @@
                 selectedSingingTeacherOption.label
               }}</span>
             </span>
-            <template v-else>None</template>
+            <template v-else>{{ getEditorText("未設定", "None") }}</template>
           </template>
           <SongSelectItem
             v-for="option in singingTeacherOptions"
@@ -37,19 +39,19 @@
             </span>
           </SongSelectItem>
         </SongSelect>
-        <span class="field-label">Level</span>
+        <span class="field-label">{{ getEditorText("声量", "Level") }}</span>
         <SongNumberInput
           :modelValue="track.volumeRangeAdjustment"
-          label="Level"
+          :label="getEditorText('声量', 'Level')"
           :min="MIN_VOLUME_RANGE_ADJUSTMENT"
           :max="MAX_VOLUME_RANGE_ADJUSTMENT"
           :disabled="uiLocked"
           @update:modelValue="setVolumeRangeAdjustment"
         />
-        <span class="field-label">Range</span>
+        <span class="field-label">{{ getEditorText("音域", "Range") }}</span>
         <SongNumberInput
           :modelValue="track.keyRangeAdjustment"
-          label="Range"
+          :label="getEditorText('音域', 'Range')"
           :min="MIN_KEY_RANGE_ADJUSTMENT"
           :max="MAX_KEY_RANGE_ADJUSTMENT"
           :disabled="uiLocked"
@@ -62,7 +64,7 @@
 
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from "vue";
-import { englishName } from "@/svcover";
+import { getEditorText, getEnglishName } from "@/svcover";
 import SongAvatar from "@/components/SongBase/SongAvatar.vue";
 import SongNumberInput from "@/components/SongBase/SongNumberInput.vue";
 import SongPopover from "@/components/SongBase/SongPopover.vue";
@@ -129,7 +131,7 @@ const singingTeacherOptions = computed<SingingTeacherOption[]>(() => {
 
   return singingTeacherCharacters.flatMap((characterInfo) =>
     characterInfo.metas.styles.map((style) => ({
-      label: `${englishName(characterInfo.metas.speakerName)} · ${englishName(style.styleName ?? DEFAULT_STYLE_NAME)}`,
+      label: `${getEnglishName(characterInfo.metas.speakerName)}${getEditorText("・", " · ")}${getEnglishName(style.styleName ?? DEFAULT_STYLE_NAME)}`,
       value: style.styleId,
       iconPath: style.iconPath,
     })),

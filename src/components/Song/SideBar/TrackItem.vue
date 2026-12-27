@@ -13,21 +13,21 @@
         :menudata="[
           {
             type: 'button',
-            label: 'Add Track',
+            label: getEditorText('トラック追加', 'Add Track'),
             onClick: addTrack,
             disabled: hosted && tracks.size >= maxTracks,
             disableWhenUiLocked: true,
           },
           {
             type: 'button',
-            label: 'Duplicate Track',
+            label: getEditorText('トラック複製', 'Duplicate Track'),
             onClick: duplicateTrack,
             disabled: hosted && tracks.size >= maxTracks,
             disableWhenUiLocked: true,
           },
           {
             type: 'button',
-            label: 'Delete Track',
+            label: getEditorText('トラック削除', 'Delete Track'),
             onClick: deleteTrack,
             disabled: tracks.size === 1,
             disableWhenUiLocked: true,
@@ -56,7 +56,9 @@
             type="button"
             class="singer-icon-hitbox"
             :aria-label="
-              props.isSingerLoading ? 'シンガー読み込み中' : singerName
+              props.isSingerLoading
+                ? getEditorText('シンガー読み込み中', 'Loading singer')
+                : singerName
             "
             :disabled="uiLocked || props.isSingerLoading"
             @keyup.enter.stop
@@ -120,7 +122,7 @@
             :disable="uiLocked || isThereSoloTrack"
             @click.stop="setTrackMute(!track.mute)"
           >
-            <QTooltip :delay="500">Mute</QTooltip>
+            <QTooltip :delay="500">ミュート</QTooltip>
           </QBtn>
           <QBtn
             :color="track.solo ? 'primary' : 'default'"
@@ -136,7 +138,7 @@
             :disable="uiLocked"
             @click.stop="setTrackSolo(!track.solo)"
           >
-            <QTooltip :delay="500">Solo</QTooltip>
+            <QTooltip :delay="500">ソロ</QTooltip>
           </QBtn>
         </div>
       </QItemSection>
@@ -190,7 +192,7 @@ import SongSkeleton from "@/components/SongBase/SongSkeleton.vue";
 import { useStore } from "@/store";
 import { shouldPlayTracks } from "@/song/domain";
 import type { CharacterInfo, StyleInfo, TrackId } from "@/type/preload";
-import { englishName, hosted, maxTracks } from "@/svcover";
+import { getEditorText, getEnglishName, hosted, maxTracks } from "@/svcover";
 
 const props = defineProps<{
   trackId: TrackId;
@@ -339,8 +341,8 @@ const deleteTrack = async () => {
 
 const singerName = computed(() => {
   const character = trackCharacter.value;
-  if (!character) return "Unknown singer";
-  return englishName(character.character.metas.speakerName);
+  if (!character) return getEditorText("不明なキャラクター", "Unknown singer");
+  return getEnglishName(character.character.metas.speakerName);
 });
 </script>
 <style scoped lang="scss">

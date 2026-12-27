@@ -2,13 +2,19 @@
   <EditToolBar>
     <template #start>
       <SongToggleGroup v-model="editTarget" class="edit-target" type="single">
-        <SongToggleGroupItem label="Phonemes" value="PHONEME_TIMING" />
         <SongToggleGroupItem
-          label="Tension"
+          :label="getEditorText('音素タイミング', 'Phonemes')"
+          value="PHONEME_TIMING"
+        />
+        <SongToggleGroupItem
+          :label="getEditorText('テンション', 'Tension')"
           value="TENSION"
           :disabled="!isTensionSupported"
         />
-        <SongToggleGroupItem label="Volume" value="VOLUME" />
+        <SongToggleGroupItem
+          :label="getEditorText('ボリューム', 'Volume')"
+          value="VOLUME"
+        />
       </SongToggleGroup>
     </template>
     <!-- TODO: ツール名の語彙（描画・削除など）を、ピッチ・ボリューム・音素タイミングで揃える -->
@@ -16,14 +22,14 @@
       <template v-if="editTarget === 'VOLUME'">
         <SongIconButton
           icon="stylus"
-          label="Draw volume"
+          :label="getEditorText('ボリューム描画', 'Draw volume')"
           size="small"
           :pressed="volumeTool === 'DRAW'"
           @click="volumeTool = 'DRAW'"
         />
         <SongIconButton
           icon="ink_eraser"
-          label="Erase volume"
+          :label="getEditorText('ボリューム削除', 'Erase volume')"
           size="small"
           :pressed="volumeTool === 'ERASE'"
           @click="volumeTool = 'ERASE'"
@@ -32,14 +38,14 @@
       <template v-else-if="editTarget === 'TENSION'">
         <SongIconButton
           icon="stylus"
-          label="Draw tension"
+          :label="getEditorText('テンション描画', 'Draw tension')"
           size="small"
           :pressed="tensionTool === 'DRAW'"
           @click="tensionTool = 'DRAW'"
         />
         <SongIconButton
           icon="ink_eraser"
-          label="Erase tension"
+          :label="getEditorText('テンション削除', 'Erase tension')"
           size="small"
           :pressed="tensionTool === 'ERASE'"
           @click="tensionTool = 'ERASE'"
@@ -48,14 +54,14 @@
       <template v-else-if="editTarget === 'PHONEME_TIMING'">
         <SongIconButton
           icon="swap_horiz"
-          label="Move"
+          :label="getEditorText('移動', 'Move')"
           size="small"
           :pressed="phonemeTimingTool === 'MOVE'"
           @click="phonemeTimingTool = 'MOVE'"
         />
         <SongIconButton
           icon="ink_eraser"
-          label="Erase"
+          :label="getEditorText('削除', 'Erase')"
           size="small"
           :pressed="phonemeTimingTool === 'ERASE'"
           @click="phonemeTimingTool = 'ERASE'"
@@ -67,6 +73,7 @@
 
 <script setup lang="ts">
 import EditToolBar from "../EditToolBar.vue";
+import { getEditorText } from "@/svcover";
 import SongToggleGroup from "@/components/SongBase/SongToggleGroup.vue";
 import SongToggleGroupItem from "@/components/SongBase/SongToggleGroupItem.vue";
 import SongIconButton from "@/components/SongBase/SongIconButton.vue";

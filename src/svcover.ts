@@ -35,8 +35,12 @@ export const hostedShortcuts = new Set<string>([
   "選択解除",
 ]);
 
+/** Standalone VOICEVOX keeps its Japanese labels. The host uses English. */
+export const getEditorText = (japanese: string, english: string) =>
+  hosted ? english : japanese;
+
 /** The English name the app gives a singer or a style. */
-export const englishName = (name: string) => settings?.names[name] ?? name;
+export const getEnglishName = (name: string) => settings?.names[name] ?? name;
 
 /** True while the app's song replaces the editor's, when the store's own stops aren't the user's. */
 export const replacing = { song: false };
@@ -55,7 +59,7 @@ export const clipboard = {
   read: async () => (hosted ? copied : await navigator.clipboard.readText()),
 };
 
-const inText = (event: Event) =>
+const isTextInputEvent = (event: Event) =>
   event.target instanceof HTMLElement &&
   (event.target.closest("input, textarea, [contenteditable]") != null ||
     ["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName ?? ""));
@@ -76,14 +80,14 @@ export const takeEditCommands = (actions: {
     document.addEventListener(
       `before${name}`,
       (event) => {
-        if (!inText(event)) event.preventDefault();
+        if (!isTextInputEvent(event)) event.preventDefault();
       },
       { signal: stop.signal },
     );
     document.addEventListener(
       name,
       (event) => {
-        if (inText(event)) return;
+        if (isTextInputEvent(event)) return;
         event.preventDefault();
         actions[name]();
       },
@@ -93,7 +97,7 @@ export const takeEditCommands = (actions: {
   document.addEventListener(
     "selectstart",
     (event) => {
-      if (inText(event)) return;
+      if (isTextInputEvent(event)) return;
       event.preventDefault();
       if (event.target === document.body || event.target === document)
         actions.selectAll();
@@ -124,7 +128,7 @@ export type StageFrame = {
 };
 export const stage = shallowRef<StageFrame>();
 
-export const stageToolbar = <T>(order: readonly T[], tpqn: number) => {
+export const getStageToolbar = <T>(order: readonly T[], tpqn: number) => {
   const rolls = stage.value?.rolls;
   if (!rolls?.length) return undefined;
   return {

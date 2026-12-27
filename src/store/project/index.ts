@@ -31,6 +31,7 @@ import {
   showMessageDialog,
   showQuestionDialog,
 } from "@/components/Dialog/Dialog";
+import { getEditorText } from "@/svcover";
 import { uuid4 } from "@/helpers/random";
 import type { Track } from "@/domain/project/type";
 import { migrateProjectFileObject } from "@/infrastructures/projectFile/migration";
@@ -200,9 +201,18 @@ export const projectStore = createPartialStore<ProjectStoreTypes>({
         showNewerVersionWarningDialog: async () => {
           const result = await showQuestionDialog({
             type: "warning",
-            title: "This project comes from a newer VOICEVOX",
-            message: "Some of it may not work here. Open it anyway?",
-            buttons: ["No", { text: "Yes", color: "warning" }],
+            title: getEditorText(
+              "プロジェクトファイルが新しいバージョンのVOICEVOXで作成されています",
+              "This project comes from a newer VOICEVOX",
+            ),
+            message: getEditorText(
+              "このプロジェクトファイルは新しいバージョンのVOICEVOXで作成されたため、一部の機能が正しく動作しない可能性があります。読み込みを続行しますか？",
+              "Some of it may not work here. Open it anyway?",
+            ),
+            buttons: [
+              getEditorText("いいえ", "No"),
+              { text: getEditorText("はい", "Yes"), color: "warning" },
+            ],
             cancel: 0,
           });
           return result === 1;
@@ -286,16 +296,16 @@ export const projectStore = createPartialStore<ProjectStoreTypes>({
           window.backend.logError(err);
           const message = (() => {
             if (typeof err === "string") return err;
-            if (!(err instanceof Error)) return "Something went wrong.";
+            if (!(err instanceof Error)) return "エラーが発生しました。";
             if (err instanceof ResultError && err.code === "ENOENT")
-              return "The project file is missing.";
+              return "プロジェクトファイルが見つかりませんでした。ファイルが移動、または削除された可能性があります。";
             if (err instanceof ProjectFileFormatError)
-              return "The file isn't a VOICEVOX project.";
+              return "ファイルフォーマットが正しくありません。";
             return err.message;
           })();
           await showAlertDialog({
-            title: "Error",
-            message: `The project didn't open.\n${message}`,
+            title: "エラー",
+            message: `プロジェクトファイルの読み込みに失敗しました。\n${message}`,
           });
           return false;
         }
@@ -392,7 +402,7 @@ export const projectStore = createPartialStore<ProjectStoreTypes>({
         title: "プロジェクトを保存しますか？",
         message,
         buttons: [
-          "Cancel",
+          "キャンセル",
           { text: "破棄する", color: "warning" },
           { text: "保存する", color: "primary" },
         ],

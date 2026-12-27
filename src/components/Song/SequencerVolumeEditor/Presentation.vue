@@ -71,6 +71,7 @@ import {
   type VolumeEditorBaseXRange,
 } from "./renderer";
 import { VOLUME_EDITOR_LAYOUT } from "./style";
+import { getEditorText } from "@/svcover";
 import ContextMenu, {
   type ContextMenuItemData,
 } from "@/components/Menu/ContextMenu/Presentation.vue";
@@ -446,7 +447,7 @@ const cursorClass = computed(() => {
 const contextMenuData = computed<ContextMenuItemData[]>(() => [
   {
     type: "button",
-    label: "Draw Volume Tool",
+    label: getEditorText("ボリューム描画ツール", "Draw Volume Tool"),
     onClick: () => {
       contextMenu.value?.hide();
       emit("update:tool", "DRAW");
@@ -455,7 +456,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => [
   },
   {
     type: "button",
-    label: "Erase Volume Tool",
+    label: getEditorText("ボリューム削除ツール", "Erase Volume Tool"),
     onClick: () => {
       contextMenu.value?.hide();
       emit("update:tool", "ERASE");

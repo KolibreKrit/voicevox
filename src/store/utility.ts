@@ -1,4 +1,5 @@
 import * as diff from "fast-array-diff";
+import { hosted } from "@/svcover";
 import type {
   CharacterInfo,
   PresetSliderKey,
@@ -40,7 +41,10 @@ export async function generateUniqueFilePath(filePath: string) {
 export const formatCharacterStyleName = (
   characterName: string,
   styleName = DEFAULT_STYLE_NAME,
-) => `${characterName} (${styleName})`;
+) =>
+  hosted
+    ? `${characterName} (${styleName})`
+    : `${characterName}（${styleName}）`;
 
 export function sanitizeFileName(fileName: string): string {
   // \x00 - \x1f: ASCII 制御文字

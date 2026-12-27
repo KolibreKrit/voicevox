@@ -15,7 +15,7 @@
     />
     <SongIconButton
       icon="remove"
-      :label="`${label}を減らす`"
+      :label="hosted ? `Decrease ${label}` : `${label}を減らす`"
       size="small"
       :disabled="isStepDisabled('decrease')"
       @pointerdown="startPressing($event, 'decrease')"
@@ -26,7 +26,7 @@
     />
     <SongIconButton
       icon="add"
-      :label="`${label}を増やす`"
+      :label="hosted ? `Increase ${label}` : `${label}を増やす`"
       size="small"
       :disabled="isStepDisabled('increase')"
       @pointerdown="startPressing($event, 'increase')"
@@ -41,6 +41,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, useTemplateRef } from "vue";
 import SongIconButton from "./SongIconButton.vue";
+import { hosted } from "@/svcover";
 
 const props = withDefaults(
   defineProps<{

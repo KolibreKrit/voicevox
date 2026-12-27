@@ -337,7 +337,7 @@ let songTrackRenderer: SongTrackRenderer | undefined = undefined;
 
 export const playheadPosition = ref(0); // 単位はtick
 const phraseSingingVoices = new Map<SingingVoiceKey, SingingVoice>();
-export const singingVoiceOf = (key: SingingVoiceKey) =>
+export const getSingingVoice = (key: SingingVoiceKey) =>
   phraseSingingVoices.get(key);
 const phraseSequenceInfos = new Map<PhraseKey, PhraseSequenceInfo>();
 const sequences = new Map<SequenceId, Sequence & { trackId: TrackId }>();

@@ -12,7 +12,7 @@
       >
         <SongSubMenu
           v-if="character.styles.length >= 2"
-          :label="englishName(character.speakerName)"
+          :label="getEnglishName(character.speakerName)"
           :selected="character.styles.some(isSelectedStyle)"
         >
           <template #icon>
@@ -25,7 +25,7 @@
           <SongMenuItem
             v-for="style in character.styles"
             :key="`${style.engineId}-${style.styleId}`"
-            :label="englishName(style.styleName ?? DEFAULT_STYLE_NAME)"
+            :label="getEnglishName(style.styleName ?? DEFAULT_STYLE_NAME)"
             :selected="isSelectedStyle(style)"
             @select="selectStyle(style)"
           >
@@ -40,7 +40,7 @@
         </SongSubMenu>
         <SongMenuItem
           v-else
-          :label="englishName(character.speakerName)"
+          :label="getEnglishName(character.speakerName)"
           :selected="isSelectedStyle(character.styles[0])"
           @select="selectStyle(character.styles[0])"
         >
@@ -59,7 +59,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
-import { englishName } from "@/svcover";
+import { getEditorText, getEnglishName } from "@/svcover";
 import SongAvatar from "@/components/SongBase/SongAvatar.vue";
 import SongDropdownMenu from "@/components/SongBase/SongDropdownMenu.vue";
 import SongMenuItem from "@/components/SongBase/SongMenuItem.vue";
@@ -84,8 +84,8 @@ const store = useStore();
 const ICON_SIZE = "28px";
 
 const SECTIONS: { label: string; styleType: StyleType }[] = [
-  { label: "Song", styleType: "sing" },
-  { label: "Humming", styleType: "frame_decode" },
+  { label: getEditorText("ソング", "Song"), styleType: "sing" },
+  { label: getEditorText("ハミング", "Humming"), styleType: "frame_decode" },
 ];
 
 const sections = computed(() => {
