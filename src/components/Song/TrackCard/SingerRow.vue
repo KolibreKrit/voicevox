@@ -1,7 +1,7 @@
 <template>
   <div
     class="singer-row"
-    :class="{ hosted }"
+    :class="{ hosted, compact: props.compact }"
     :aria-busy="props.isSingerLoading"
   >
     <CharacterSelectMenu :trackId="props.trackId">
@@ -29,7 +29,7 @@
         </span>
       </button>
     </CharacterSelectMenu>
-    <SingingSettingsPopover :trackId="props.trackId">
+    <SingingSettingsPopover v-if="!props.compact" :trackId="props.trackId">
       <button
         type="button"
         class="zone settings-zone"
@@ -88,6 +88,7 @@ defineOptions({
 const props = defineProps<{
   trackId: TrackId;
   isSingerLoading: boolean;
+  compact?: boolean;
 }>();
 
 const store = useStore();
@@ -169,6 +170,11 @@ const formatAdjustment = (value: number) => {
   display: flex;
   align-items: center;
   height: 48px;
+}
+
+.singer-row.compact {
+  flex: 0 1 160px;
+  min-width: 0;
 }
 
 .zone {

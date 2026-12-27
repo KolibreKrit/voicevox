@@ -314,11 +314,15 @@ test("the toolbar follows each staged singer and beat without moving the editing
     });
     await nextTick();
     expect(singers()).toEqual([track, second]);
+    for (const row of toolbar.findAllComponents(SingerRow)) {
+      expect(row.props("compact")).toBe(true);
+    }
     expect(store.getters.PLAYHEAD_POSITION).toBe(head);
     link().stage(null);
     link().transport(1, false);
     await nextTick();
     expect(singers()).toEqual([track]);
+    expect(toolbar.getComponent(SingerRow).props("compact")).toBe(false);
     expect(toolbar.get(".playhead-position").text()).toBe("00:01.000");
   } finally {
     link().stage(null);

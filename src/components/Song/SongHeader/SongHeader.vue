@@ -1,5 +1,5 @@
 <template>
-  <header class="song-header">
+  <header class="song-header" :class="{ staged: display }">
     <div class="start">
       <div class="sidebar-toggle">
         <SongIconButton
@@ -11,7 +11,7 @@
       <template v-if="display && display.singers.length > 1">
         <template v-for="(id, i) in display.singers" :key="id">
           <SongIcon :name="i === 0 ? 'arrow_upward' : 'arrow_downward'" />
-          <SingerRow :isSingerLoading :trackId="id" />
+          <SingerRow compact :isSingerLoading :trackId="id" />
         </template>
       </template>
       <SingerRow
@@ -329,6 +329,10 @@ const volume = computed({
   overflow: hidden;
 }
 
+.song-header.staged {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
 .start,
 .end,
 .transport,
@@ -415,13 +419,20 @@ const volume = computed({
 }
 
 @container song-header (max-width: 820px) {
-  .playhead-position-display {
+  .center:not(.hosted) .playhead-position-display {
     display: none;
   }
 }
 
 @container song-header (max-width: 740px) {
   .song-settings {
+    display: none;
+  }
+}
+
+@container song-header (max-width: 640px) {
+  .staged .sidebar-toggle,
+  .staged .end {
     display: none;
   }
 }
