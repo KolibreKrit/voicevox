@@ -429,6 +429,34 @@ export function adjustPhonemeTimings(
   }
 }
 
+type PhraseBounds = Pick<
+  Phrase,
+  "minNonPauseStartFrame" | "maxNonPauseEndFrame"
+>;
+
+export function computeEditedPhonemeTimings(
+  query: EditorFrameAudioQuery,
+  edits: PhonemeTimingEditData,
+  phrase: PhraseBounds,
+) {
+  const timings = toPhonemeTimings(query.phonemes);
+  applyPhonemeTimingEdit(timings, edits, query.frameRate);
+  adjustPhonemeTimings(
+    timings,
+    phrase.minNonPauseStartFrame,
+    phrase.maxNonPauseEndFrame,
+  );
+  return timings;
+}
+
+export function getEditedPhonemes(
+  query: EditorFrameAudioQuery,
+  edits: PhonemeTimingEditData,
+  phrase: PhraseBounds,
+) {
+  return toPhonemes(computeEditedPhonemeTimings(query, edits, phrase));
+}
+
 /**
  * ユーザーによるピッチ編集データを、クエリのf0に適用する。
  * 単純な上書きではなく、編集箇所と未編集箇所の境界（つなぎ目）が自然になるように

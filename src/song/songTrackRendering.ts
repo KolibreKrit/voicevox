@@ -20,7 +20,7 @@ import {
 } from "@/song/utility";
 import {
   adjustPhonemeTimings,
-  applyPhonemeTimingEdit,
+  getEditedPhonemes,
   applyPitchEdit,
   applyVolumeEdit,
   calculatePhraseKey,
@@ -652,18 +652,11 @@ const generateSingingPitchSource = (
   // phrase のデータを直接変更しないよう、作業用コピーを作る
   const clonedQuery = structuredClone(phrase.query);
 
-  const phonemeTimings = toPhonemeTimings(clonedQuery.phonemes);
-  applyPhonemeTimingEdit(
-    phonemeTimings,
+  clonedQuery.phonemes = getEditedPhonemes(
+    clonedQuery,
     track.phonemeTimingEditData,
-    clonedQuery.frameRate,
+    phrase,
   );
-  adjustPhonemeTimings(
-    phonemeTimings,
-    phrase.minNonPauseStartFrame,
-    phrase.maxNonPauseEndFrame,
-  );
-  clonedQuery.phonemes = toPhonemes(phonemeTimings);
 
   return {
     engineId: track.singer.engineId,
@@ -704,18 +697,11 @@ const generateSingingVolumeSource = (
 
   clonedQuery.f0 = clonedSingingPitch;
 
-  const phonemeTimings = toPhonemeTimings(clonedQuery.phonemes);
-  applyPhonemeTimingEdit(
-    phonemeTimings,
+  clonedQuery.phonemes = getEditedPhonemes(
+    clonedQuery,
     track.phonemeTimingEditData,
-    clonedQuery.frameRate,
+    phrase,
   );
-  adjustPhonemeTimings(
-    phonemeTimings,
-    phrase.minNonPauseStartFrame,
-    phrase.maxNonPauseEndFrame,
-  );
-  clonedQuery.phonemes = toPhonemes(phonemeTimings);
 
   applyPitchEdit(
     clonedQuery,
@@ -766,18 +752,11 @@ const generateSingingVoiceSource = (
   clonedQuery.f0 = clonedSingingPitch;
   clonedQuery.volume = clonedSingingVolume;
 
-  const phonemeTimings = toPhonemeTimings(clonedQuery.phonemes);
-  applyPhonemeTimingEdit(
-    phonemeTimings,
+  clonedQuery.phonemes = getEditedPhonemes(
+    clonedQuery,
     track.phonemeTimingEditData,
-    clonedQuery.frameRate,
+    phrase,
   );
-  adjustPhonemeTimings(
-    phonemeTimings,
-    phrase.minNonPauseStartFrame,
-    phrase.maxNonPauseEndFrame,
-  );
-  clonedQuery.phonemes = toPhonemes(phonemeTimings);
 
   applyPitchEdit(
     clonedQuery,

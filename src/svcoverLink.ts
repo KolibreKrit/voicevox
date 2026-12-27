@@ -29,8 +29,7 @@ import { applySongProjectToStore } from "@/store/project";
 import { replacing, send, stage, type StageFrame } from "@/svcover";
 import { toProjectFileTrack } from "@/infrastructures/projectFile/conversion";
 import {
-  adjustPhonemeTimings,
-  applyPhonemeTimingEdit,
+  computeEditedPhonemeTimings,
   toPhonemeTimings,
   type PhonemeTiming,
 } from "@/song/domain";
@@ -95,16 +94,10 @@ export const connect = (store: Store) => {
     const track = store.state.tracks.get(phrase.trackId);
     if (query == undefined || track == undefined) return undefined;
     const own = toPhonemeTimings(query.phonemes);
-    const edited = toPhonemeTimings(query.phonemes);
-    applyPhonemeTimingEdit(
-      edited,
+    const edited = computeEditedPhonemeTimings(
+      query,
       track.phonemeTimingEditData,
-      query.frameRate,
-    );
-    adjustPhonemeTimings(
-      edited,
-      phrase.minNonPauseStartFrame,
-      phrase.maxNonPauseEndFrame,
+      phrase,
     );
     return {
       frameRate: query.frameRate,

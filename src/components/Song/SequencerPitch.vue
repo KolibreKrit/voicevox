@@ -14,6 +14,7 @@ import { frequencyToNoteNumber, secondToTick } from "@/song/music";
 import {
   UNVOICED_PHONEMES,
   VALUE_INDICATING_NO_DATA,
+  getEditedPhonemes,
   convertToFramePhonemes,
 } from "@/song/domain";
 import { noteNumberToBaseY, tickToBaseX } from "@/song/viewHelper";
@@ -48,6 +49,9 @@ const tempos = computed(() => store.state.tempos);
 const pitchEditData = computed(() => {
   return store.getters.SELECTED_TRACK.pitchEditData;
 });
+const phonemeTimingEditData = computed(() => {
+  return store.getters.SELECTED_TRACK.phonemeTimingEditData;
+});
 const previewPitchEdit = computed(() => props.previewPitchEdit);
 const selectedTrackId = computed(() => store.getters.SELECTED_TRACK_ID);
 const editorFrameRate = computed(() => store.state.editorFrameRate);
@@ -77,7 +81,11 @@ const singingGuidesInSelectedTrack = computed(() => {
     singingGuides.push({
       startTime: phrase.startTime,
       frameRate: phraseQuery.frameRate,
-      phonemes: phraseQuery.phonemes,
+      phonemes: getEditedPhonemes(
+        phraseQuery,
+        phonemeTimingEditData.value,
+        phrase,
+      ),
       f0: phraseSingingPitch,
     });
   }
