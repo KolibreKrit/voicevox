@@ -314,3 +314,36 @@ test("a rejected second roll and a completed show preserve the edit and undo", a
   await store.actions.UNDO({ editor: "song" });
   expect(store.state.tracks.get(track)?.notes[0].lyric).toBe(note.lyric);
 });
+
+test("the host gets 24 kHz phrases even when the engine defaults to 48 kHz", async () => {
+  const engineId = store.state.engineIds[0];
+  store.mutations.SET_ENGINE_STATE({ engineId, engineState: "READY" });
+  const request = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValue(
+      new Response(new Blob(), { headers: { "Content-Type": "audio/wav" } }),
+    );
+  try {
+    await store.actions.FRAME_SYNTHESIS({
+      engineId,
+      styleId: StyleId(3003),
+      query: {
+        frameRate: 93.75,
+        outputSamplingRate: 48000,
+        outputStereo: false,
+        volumeScale: 1,
+        f0: [440],
+        volume: [1],
+        phonemes: [{ phoneme: "a", frameLength: 1 }],
+      },
+    });
+    const body = request.mock.calls.at(-1)?.[1]?.body;
+    if (typeof body !== "string") throw new Error("Missing synthesis request");
+    expect(JSON.parse(body)).toMatchObject({
+      outputSamplingRate: 24000,
+      f0: [440],
+    });
+  } finally {
+    request.mockRestore();
+  }
+});

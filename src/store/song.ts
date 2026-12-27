@@ -2566,7 +2566,9 @@ export const songStore = createPartialStore<SongStoreTypes>({
           engineId,
         });
         return await instance.invoke("frameSynthesis")({
-          frameAudioQuery: query,
+          frameAudioQuery: hosted
+            ? { ...query, outputSamplingRate: 24000 }
+            : query,
           speaker: styleId,
         });
       } catch (error) {
