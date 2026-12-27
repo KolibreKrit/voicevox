@@ -5,7 +5,9 @@
       :key="roll.track"
       :frame="stage"
       :roll
-      :headerOffset="sequencerBody?.getBoundingClientRect().top ?? 0"
+      :headerOffset="
+        sequencerBody?.closest('.song-main')?.getBoundingClientRect().top ?? 0
+      "
     />
   </Teleport>
   <SongSplitterGroup v-bind="$attrs" direction="vertical">
