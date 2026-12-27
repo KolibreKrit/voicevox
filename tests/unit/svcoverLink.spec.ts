@@ -49,6 +49,7 @@ const note: Note = {
   position: 0,
   duration: 480,
   noteNumber: 60,
+  phonemeSeedSource: 42,
   lyric: "か",
 };
 const project = (bpm = 120, second?: TrackId) =>
@@ -145,6 +146,40 @@ test("every edit is numbered, and the phrases after it carry its number", async 
   expect(last("project")).toMatchObject({ revision: 1, edit: 2 });
 });
 
+test("sending and reopening a tension edit preserves the curve and note seed", async () => {
+  await open(51);
+  await settled(1);
+  await store.actions.SET_TENSION_EDIT_DATA({
+    trackId: track,
+    startFrame: 1,
+    tensionArray: [0.4, null, -0.25],
+  });
+  await settled(2);
+  const sent = last("project");
+  expect(sent).toMatchObject({
+    tracks: {
+      [track]: {
+        notes: [{ phonemeSeedSource: 42 }],
+        tensionEditData: [null, 0.4, null, -0.25],
+      },
+    },
+  });
+  link().open(
+    JSON.stringify({
+      appVersion: "0.27.0",
+      talk: { audioKeys: [], audioItems: {} },
+      song: { ...(sent?.song as object), tracks: sent?.tracks },
+    }),
+    52,
+    track,
+  );
+  await vi.waitFor(() => expect(last("opened")?.revision).toBe(52));
+  await settled(1);
+  const reopened = store.state.tracks.get(track);
+  expect(reopened?.notes[0].phonemeSeedSource).toBe(42);
+  expect(reopened?.tensionEditData).toEqual([null, 0.4, null, -0.25]);
+});
+
 test("phoneme timing is placed in the open song, and only if nothing changed since", async () => {
   await open(2);
   await settled(1);
@@ -223,7 +258,7 @@ test("the toolbar follows each staged singer and beat without moving the editing
   const { nextTick } = await import("vue");
   const { hotkeyPlugin } = await import("@/plugins/hotkeyPlugin");
   const { default: Toolbar } =
-    await import("@/components/Song/ToolBar/ToolBar.vue");
+    await import("@/components/Song/SongHeader/SongHeader.vue");
   const { default: SingerRow } =
     await import("@/components/Song/TrackCard/SingerRow.vue");
   const second = TrackId("00000000-0000-4000-8000-000000000006");
@@ -233,17 +268,15 @@ test("the toolbar follows each staged singer and beat without moving the editing
   link().transport(1, false);
   const head = store.getters.PLAYHEAD_POSITION;
   const toolbar = mount(Toolbar, {
+    props: { isSingerLoading: false },
     global: {
       provide: { [storeKey]: store },
       plugins: [hotkeyPlugin],
       stubs: {
-        QToolbar: { template: "<div><slot /></div>" },
-        QBtn: true,
-        QIcon: true,
-        QSelect: true,
+        SongIconButton: true,
+        SongIcon: true,
         ContextMenu: true,
         SingerRow: true,
-        EditTargetSwitcher: true,
       },
     },
   });

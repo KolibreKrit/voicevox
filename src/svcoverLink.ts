@@ -21,20 +21,20 @@
  * - `selected` {revision, track}, `play`, `stop`, and `seek` {seconds}.
  */
 import { nextTick, toRaw, watch } from "vue";
-import { playheadPosition, singingVoiceOf } from "@/store/song";
-import type { Store } from "@/store";
-import type { Phrase } from "@/store/type";
-import type { PhonemeTimingEdit } from "@/domain/project/type";
-import { applySongProjectToStore } from "@/store/project";
-import { replacing, send, stage, type StageFrame } from "@/svcover";
-import { toProjectFileTrack } from "@/infrastructures/projectFile/conversion";
+import { playheadPosition, singingVoiceOf } from "./store/song";
+import type { Store } from "./store";
+import type { Phrase } from "./store/type";
+import type { PhonemeTimingEdit } from "./domain/project/type";
+import { applySongProjectToStore } from "./store/project";
+import { replacing, send, stage, type StageFrame } from "./svcover";
+import { toProjectFileTrack } from "./infrastructures/projectFile/conversion";
 import {
   computeEditedPhonemeTimings,
   toPhonemeTimings,
   type PhonemeTiming,
-} from "@/song/domain";
-import { showAlertDialog } from "@/components/Dialog/Dialog";
-import { NoteId, TrackId } from "@/type/preload";
+} from "./song/domain";
+import { showAlertDialog } from "./components/Dialog/Dialog";
+import { NoteId, TrackId } from "./type/preload";
 
 const base64 = (voice: Blob) =>
   new Promise<string>((resolve, reject) => {

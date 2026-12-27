@@ -45,7 +45,7 @@
       transitionShow=""
       transitionHide=""
     >
-      VOICEVOX can't sing this phrase. Give each note one Japanese kana.
+      {{ phraseErrorMessage }}
     </QTooltip>
   </div>
   <div
@@ -65,18 +65,18 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import ContextMenu, {
+  type ContextMenuItemData,
+} from "@/components/Menu/ContextMenu/Container.vue";
 import { useStore } from "@/store";
 import type { Note } from "@/domain/project/type";
-import { getDefaultLyric } from "@/song/domain";
+import { getDefaultLyric, isSingleMoraLyric } from "@/song/domain";
 import {
   getKeyBaseHeight,
   tickToBaseX,
   noteNumberToBaseY,
   type PreviewMode,
 } from "@/song/viewHelper";
-import ContextMenu, {
-  type ContextMenuItemData,
-} from "@/components/Menu/ContextMenu/Container.vue";
 
 const props = defineProps<{
   note: Note;
@@ -164,14 +164,24 @@ const hasPhraseError = computed(() => {
   );
 });
 
+// ノートの歌詞。未設定の場合はデフォルトの歌詞
+const noteLyric = computed(
+  () =>
+    props.note.lyric ??
+    getDefaultLyric(props.note.noteNumber, state.defaultLyricMode),
+);
+
+// フレーズ生成エラーのメッセージ。
+// 歌詞以外が原因のこともあるため、このノートの歌詞が正しくないときだけ歌詞について案内する
+const phraseErrorMessage = computed(() =>
+  isSingleMoraLyric(noteLyric.value)
+    ? "VOICEVOX could not sing this phrase."
+    : "VOICEVOX could not sing this phrase. Give each note one Japanese kana.",
+);
+
 // 表示する歌詞。
 // 優先度：入力中の歌詞 > 渡された（=Storeの）歌詞
-const lyricToDisplay = computed(() => {
-  const noteLyric =
-    props.note.lyric ??
-    getDefaultLyric(props.note.noteNumber, state.defaultLyricMode);
-  return props.previewLyric ?? noteLyric;
-});
+const lyricToDisplay = computed(() => props.previewLyric ?? noteLyric.value);
 
 // 状態に応じたCSSクラス
 const classes = computed(() => {

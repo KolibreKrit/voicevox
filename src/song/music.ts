@@ -1,3 +1,4 @@
+import { isInt32 } from "./utility";
 import type { Note, Tempo, TimeSignature } from "@/domain/project/type";
 import { hosted } from "@/svcover";
 
@@ -9,7 +10,7 @@ export type MeasuresBeats = {
 export const BEAT_TYPES = [2, 4, 8, 16, 32];
 
 // SVCoverEditor's songs start at 20 BPM.
-const MIN_BPM = hosted ? 20 : 40;
+export const MIN_BPM = hosted ? 20 : 40;
 
 export const isValidTpqn = (tpqn: number) => {
   return (
@@ -56,7 +57,9 @@ export const isValidNote = (note: Note) => {
     note.position >= 0 &&
     note.duration >= 1 &&
     note.noteNumber >= 0 &&
-    note.noteNumber <= 127
+    note.noteNumber <= 127 &&
+    // TODO: 音楽に関する検証ではないので、適切な置き場所ができたらそこへ移す
+    isInt32(note.phonemeSeedSource)
   );
 };
 
