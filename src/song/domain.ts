@@ -429,6 +429,21 @@ export function adjustPhonemeTimings(
   }
 }
 
+export function editedPhonemeTimings(
+  query: EditorFrameAudioQuery,
+  edits: PhonemeTimingEditData,
+  phrase: Pick<Phrase, "minNonPauseStartFrame" | "maxNonPauseEndFrame">,
+) {
+  const timings = toPhonemeTimings(query.phonemes);
+  applyPhonemeTimingEdit(timings, edits, query.frameRate);
+  adjustPhonemeTimings(
+    timings,
+    phrase.minNonPauseStartFrame,
+    phrase.maxNonPauseEndFrame,
+  );
+  return timings;
+}
+
 /**
  * ユーザーによるピッチ編集データを、クエリのf0に適用する。
  * 単純な上書きではなく、編集箇所と未編集箇所の境界（つなぎ目）が自然になるように

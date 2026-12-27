@@ -14,11 +14,9 @@ import { frequencyToNoteNumber, secondToTick } from "@/song/music";
 import {
   UNVOICED_PHONEMES,
   VALUE_INDICATING_NO_DATA,
-  adjustPhonemeTimings,
-  applyPhonemeTimingEdit,
+  editedPhonemeTimings,
   convertToFramePhonemes,
   toPhonemes,
-  toPhonemeTimings,
 } from "@/song/domain";
 import { noteNumberToBaseY, tickToBaseX } from "@/song/viewHelper";
 import { Color } from "@/song/graphics/lineStrip";
@@ -81,16 +79,10 @@ const singingGuidesInSelectedTrack = computed(() => {
       phrase.singingPitchKey,
     );
 
-    const phonemeTimings = toPhonemeTimings(phraseQuery.phonemes);
-    applyPhonemeTimingEdit(
-      phonemeTimings,
+    const phonemeTimings = editedPhonemeTimings(
+      phraseQuery,
       phonemeTimingEditData.value,
-      phraseQuery.frameRate,
-    );
-    adjustPhonemeTimings(
-      phonemeTimings,
-      phrase.minNonPauseStartFrame,
-      phrase.maxNonPauseEndFrame,
+      phrase,
     );
 
     singingGuides.push({
