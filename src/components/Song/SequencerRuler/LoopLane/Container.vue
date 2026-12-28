@@ -30,11 +30,11 @@ import { computed, ref, onUnmounted, inject } from "vue";
 import { offsetInjectionKey } from "../Container.vue";
 import { numMeasuresInjectionKey } from "../../ScoreSequencer.vue";
 import Presentation from "./Presentation.vue";
+import type { ContextMenuItemData } from "@/components/Menu/ContextMenu/Presentation.vue";
 import { useStore } from "@/store";
 import { useSequencerLayout } from "@/composables/useSequencerLayout";
 import { baseXToTick } from "@/song/viewHelper";
 import { getMeasureDuration, getNoteDuration } from "@/song/music";
-import type { ContextMenuItemData } from "@/components/Menu/ContextMenu/Presentation.vue";
 
 defineOptions({
   name: "LoopLaneContainer",
@@ -393,8 +393,6 @@ const stopDragging = () => {
 
 // 右クリックメニュー
 const handleContextMenu = (event: MouseEvent) => {
-  event.preventDefault();
-  event.stopPropagation();
   const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
   clickX.value = event.clientX - rect.left;
 };
@@ -403,7 +401,7 @@ const handleContextMenu = (event: MouseEvent) => {
 const contextMenuData = computed<ContextMenuItemData[]>(() => [
   {
     type: "button",
-    label: isLoopEnabled.value ? "Turn Loop Off" : "Turn Loop On",
+    label: isLoopEnabled.value ? "ループ無効" : "ループ有効",
     onClick: () => {
       setLoopEnabled(!isLoopEnabled.value);
     },
@@ -412,7 +410,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => [
   },
   {
     type: "button",
-    label: "Create Loop",
+    label: "ループ範囲を作成",
     onClick: () => {
       addOneMeasureLoop(clickX.value);
     },
@@ -421,7 +419,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => [
   },
   {
     type: "button",
-    label: "Delete Loop",
+    label: "ループ範囲を削除",
     onClick: () => {
       clearLoopRange();
     },

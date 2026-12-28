@@ -1,6 +1,10 @@
 <template>
-  <ToolBar />
-  <div class="song-main" :class="{ 'sidebar-open': isSidebarOpen }">
+  <SongHeader :isSingerLoading="!isCompletedInitialStartup" />
+  <div
+    ref="songMain"
+    class="song-main"
+    :class="{ 'sidebar-open': isSidebarOpen }"
+  >
     <EngineStartupOverlay :isCompletedInitialStartup />
     <ExportOverlay />
 
@@ -15,25 +19,33 @@
       @update:modelValue="setSidebarWidth"
     >
       <template #before>
-        <SideBar v-if="isSidebarOpen" />
+        <SideBar
+          v-if="isSidebarOpen"
+          :isSingerLoading="!isCompletedInitialStartup"
+        />
       </template>
       <template #after>
         <!-- full-heightで高さをQSplitterの高さに揃える -->
-        <ScoreSequencer class="full-height" />
+        <ScoreSequencer
+          class="full-height"
+          :stageHeaderOffset="
+            stage && songMain ? songMain.getBoundingClientRect().top : 0
+          "
+        />
       </template>
     </QSplitter>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
-import ToolBar from "./ToolBar/ToolBar.vue";
+import { computed, ref, useTemplateRef, watch } from "vue";
+import SongHeader from "./SongHeader/SongHeader.vue";
 import ScoreSequencer from "./ScoreSequencer.vue";
 import SideBar from "./SideBar/SideBar.vue";
+import ExportOverlay from "./ExportOverlay.vue";
 import EngineStartupOverlay from "@/components/EngineStartupOverlay.vue";
-import ExportOverlay from "@/components/Song/ExportOverlay.vue";
 import { useStore } from "@/store";
-import { hosted } from "@/svcover";
+import { hosted, stage } from "@/svcover";
 import onetimeWatch from "@/helpers/onetimeWatch";
 import {
   DEFAULT_TPQN,
@@ -46,6 +58,7 @@ const props = defineProps<{
   isProjectFileLoaded: boolean | "waiting";
 }>();
 
+const songMain = useTemplateRef("songMain");
 const store = useStore();
 
 const isSidebarOpen = computed(() => store.state.isSongSidebarOpen);
@@ -83,16 +96,11 @@ onetimeWatch(
       });
       const trackId = store.state.trackOrder[0];
       await store.actions.SET_NOTES({ notes: [], trackId });
-      // CI上のe2eテストのNemoエンジンには歌手がいないためエラーになるのでワークアラウンド
-      // FIXME: 歌手をいると見せかけるmock APIを作り、ここのtry catchを削除する
-      try {
-        await store.actions.SET_SINGER({
-          trackId,
-          withRelated: true,
-        });
-      } catch (e) {
-        window.backend.logError(e);
-      }
+      await store.actions.SET_SINGER({
+        trackId,
+        singer: "default",
+        withRelated: true,
+      });
     }
 
     await store.actions.SET_VOLUME({ volume: 0.6 });
@@ -119,6 +127,8 @@ onetimeWatch(
 }
 .song-main {
   display: flex;
+  flex: 1;
+  min-height: 0;
   overflow: hidden;
   position: relative;
 }

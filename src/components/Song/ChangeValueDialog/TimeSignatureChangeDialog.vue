@@ -1,8 +1,8 @@
 <template>
   <CommonDialog
     v-model="modelValue"
-    :title="props.mode === 'add' ? 'Add Time Signature' : 'Edit Time Signature'"
-    name="Time signature"
+    :title="props.mode === 'add' ? '拍子の追加' : '拍子の編集'"
+    name="拍子"
     :mode="props.mode"
     @ok="() => $emit('ok', { timeSignatureChange })"
     @hide="() => $emit('hide')"
@@ -16,7 +16,7 @@
       transitionShow="none"
       transitionHide="none"
       class="value-input"
-      aria-label="Beats per bar"
+      aria-label="拍子の分子"
     />
     <div class="q-px-sm">/</div>
     <QSelect
@@ -30,13 +30,12 @@
       transitionShow="none"
       transitionHide="none"
       class="value-input"
-      aria-label="Beat length"
+      aria-label="拍子の分母"
     />
   </CommonDialog>
 </template>
 
 <script setup lang="ts">
-import { useDialogPluginComponent } from "quasar";
 import { ref } from "vue";
 import CommonDialog from "./CommonDialog.vue";
 import type { TimeSignature } from "@/domain/project/type";
@@ -48,9 +47,12 @@ const props = defineProps<{
   timeSignatureChange: Omit<TimeSignature, "measureNumber">;
   mode: "add" | "edit";
 }>();
-defineEmits({
-  ...useDialogPluginComponent.emitsObject,
-});
+// NOTE: Vueのバグにより型エラーが発生するため`useDialogPluginComponent`を使わずに直接定義する
+// ref: https://github.com/vuejs/language-tools/issues/6324
+defineEmits<{
+  ok: [payload: { timeSignatureChange: Omit<TimeSignature, "measureNumber"> }];
+  hide: [];
+}>();
 
 const timeSignatureChange = ref(
   cloneWithUnwrapProxy(props.timeSignatureChange),

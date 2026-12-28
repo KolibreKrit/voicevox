@@ -1,17 +1,18 @@
 import { createPartialStore, type DotNotationDispatch } from "../vuex";
+import { createUILockAction } from "../ui";
+import type {
+  AllActions,
+  AudioItem,
+  ProjectStoreState,
+  ProjectStoreTypes,
+} from "../type";
+import { DEFAULT_PROJECT_NAME, sanitizeFileName } from "../utility";
 import {
   executeWritePromiseOrDialog,
   promptProjectSaveFilePath,
   markCurrentProjectAsSaved,
   writeProjectFile,
 } from "./saveProjectHelper";
-import { createUILockAction } from "@/store/ui";
-import type {
-  AllActions,
-  AudioItem,
-  ProjectStoreState,
-  ProjectStoreTypes,
-} from "@/store/type";
 import { TrackId } from "@/type/preload";
 import path from "@/helpers/path";
 import { getValueOrThrow, ResultError } from "@/type/result";
@@ -30,6 +31,7 @@ import {
   showMessageDialog,
   showQuestionDialog,
 } from "@/components/Dialog/Dialog";
+import { getEditorText } from "@/svcover";
 import { uuid4 } from "@/helpers/random";
 import type { Track } from "@/domain/project/type";
 import { migrateProjectFileObject } from "@/infrastructures/projectFile/migration";
@@ -101,6 +103,32 @@ export const projectStore = createPartialStore<ProjectStoreTypes>({
     },
   },
 
+  DEFAULT_PROJECT_FILE_BASE_NAME: {
+    getter: (state) => {
+      // NOTE: 起動時にソングエディタが開かれた場合、トークの初期化が行われずAudioCellが作成されない
+      // TODO: ソングエディタが開かれてい場合はこの関数を呼ばないようにし、warningを出す
+      if (state.audioKeys.length === 0) {
+        return DEFAULT_PROJECT_NAME;
+      }
+
+      const headItemText = state.audioItems[state.audioKeys[0]].text;
+
+      const tailItemText =
+        state.audioItems[state.audioKeys[state.audioKeys.length - 1]].text;
+
+      const headTailItemText =
+        state.audioKeys.length === 1
+          ? headItemText
+          : headItemText + "..." + tailItemText;
+
+      const defaultFileBaseName = sanitizeFileName(headTailItemText);
+
+      return defaultFileBaseName === ""
+        ? DEFAULT_PROJECT_NAME
+        : defaultFileBaseName;
+    },
+  },
+
   SET_PROJECT_FILEPATH: {
     mutation(state, { filePath }: { filePath?: string }) {
       state.projectFilePath = filePath;
@@ -140,7 +168,11 @@ export const projectStore = createPartialStore<ProjectStoreTypes>({
           tracks: new Map([[trackId, createDefaultTrack()]]),
         });
         await context.actions.SET_NOTES({ notes: [], trackId });
-        await context.actions.SET_SINGER({ withRelated: true, trackId });
+        await context.actions.SET_SINGER({
+          trackId,
+          singer: "default",
+          withRelated: true,
+        });
         await context.actions.CLEAR_PITCH_EDIT_DATA({ trackId });
 
         context.mutations.SET_PROJECT_FILEPATH({ filePath: undefined });
@@ -169,9 +201,18 @@ export const projectStore = createPartialStore<ProjectStoreTypes>({
         showNewerVersionWarningDialog: async () => {
           const result = await showQuestionDialog({
             type: "warning",
-            title: "This project comes from a newer VOICEVOX",
-            message: "Some of it may not work here. Open it anyway?",
-            buttons: ["No", { text: "Yes", color: "warning" }],
+            title: getEditorText(
+              "プロジェクトファイルが新しいバージョンのVOICEVOXで作成されています",
+              "This project comes from a newer VOICEVOX",
+            ),
+            message: getEditorText(
+              "このプロジェクトファイルは新しいバージョンのVOICEVOXで作成されたため、一部の機能が正しく動作しない可能性があります。読み込みを続行しますか？",
+              "Some of it may not work here. Open it anyway?",
+            ),
+            buttons: [
+              getEditorText("いいえ", "No"),
+              { text: getEditorText("はい", "Yes"), color: "warning" },
+            ],
             cancel: 0,
           });
           return result === 1;
@@ -255,16 +296,16 @@ export const projectStore = createPartialStore<ProjectStoreTypes>({
           window.backend.logError(err);
           const message = (() => {
             if (typeof err === "string") return err;
-            if (!(err instanceof Error)) return "Something went wrong.";
+            if (!(err instanceof Error)) return "エラーが発生しました。";
             if (err instanceof ResultError && err.code === "ENOENT")
-              return "The project file is missing.";
+              return "プロジェクトファイルが見つかりませんでした。ファイルが移動、または削除された可能性があります。";
             if (err instanceof ProjectFileFormatError)
-              return "The file isn't a VOICEVOX project.";
+              return "ファイルフォーマットが正しくありません。";
             return err.message;
           })();
           await showAlertDialog({
-            title: "Error",
-            message: `The project didn't open.\n${message}`,
+            title: "エラー",
+            message: `プロジェクトファイルの読み込みに失敗しました。\n${message}`,
           });
           return false;
         }
@@ -361,7 +402,7 @@ export const projectStore = createPartialStore<ProjectStoreTypes>({
         title: "プロジェクトを保存しますか？",
         message,
         buttons: [
-          "Cancel",
+          "キャンセル",
           { text: "破棄する", color: "warning" },
           { text: "保存する", color: "primary" },
         ],

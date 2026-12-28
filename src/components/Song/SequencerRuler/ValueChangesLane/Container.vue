@@ -16,7 +16,10 @@ import { computed, ref, inject } from "vue";
 import { Dialog } from "quasar";
 import { offsetInjectionKey } from "../Container.vue";
 import { numMeasuresInjectionKey } from "../../ScoreSequencer.vue";
+import TempoChangeDialog from "../../ChangeValueDialog/TempoChangeDialog.vue";
+import TimeSignatureChangeDialog from "../../ChangeValueDialog/TimeSignatureChangeDialog.vue";
 import Presentation from "./Presentation.vue";
+import type { ContextMenuItemData } from "@/components/Menu/ContextMenu/Presentation.vue";
 import { useStore } from "@/store";
 import { useSequencerLayout } from "@/composables/useSequencerLayout";
 import { snapTickToBeat } from "@/song/rulerHelper";
@@ -24,9 +27,6 @@ import { baseXToTick } from "@/song/viewHelper";
 import { tickToMeasureNumber } from "@/song/music";
 import { hosted } from "@/svcover";
 import type { Tempo, TimeSignature } from "@/domain/project/type";
-import type { ContextMenuItemData } from "@/components/Menu/ContextMenu/Presentation.vue";
-import TempoChangeDialog from "@/components/Song/ChangeValueDialog/TempoChangeDialog.vue";
-import TimeSignatureChangeDialog from "@/components/Song/ChangeValueDialog/TimeSignatureChangeDialog.vue";
 
 export type ValueChange = {
   position: number;
@@ -177,7 +177,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
       const targetValueChange = valueChange.value;
       menuData.push({
         type: "button",
-        label: "Edit Tempo Change",
+        label: "テンポ変化を編集",
         onClick: () => {
           Dialog.create({
             component: TempoChangeDialog,
@@ -197,7 +197,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
 
       menuData.push({
         type: "button",
-        label: "Delete Tempo Change",
+        label: "テンポ変化を削除",
         disabled: valueChange.value.position === 0,
         onClick: () => {
           if (!valueChange.value) return;
@@ -210,7 +210,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
       const position = valueChange.value.position;
       menuData.push({
         type: "button",
-        label: "Insert Tempo Change",
+        label: "テンポ変化を挿入",
         onClick: () => {
           Dialog.create({
             component: TempoChangeDialog,
@@ -241,7 +241,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
       const targetValueChange = valueChange.value;
       menuData.push({
         type: "button",
-        label: "Edit Time Signature Change",
+        label: "拍子変化を編集",
         onClick: () => {
           Dialog.create({
             component: TimeSignatureChangeDialog,
@@ -269,7 +269,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
 
       menuData.push({
         type: "button",
-        label: "Delete Time Signature Change",
+        label: "拍子変化を削除",
         disabled: valueChange.value.position === 0,
         onClick: () => {
           if (!valueChange.value) return;
@@ -288,7 +288,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
       const position = valueChange.value.position;
       menuData.push({
         type: "button",
-        label: "Insert Time Signature Change",
+        label: "拍子変化を挿入",
         onClick: () => {
           Dialog.create({
             component: TimeSignatureChangeDialog,
@@ -319,7 +319,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
     // 新規追加のメニュー項目
     menuData.push({
       type: "button",
-      label: "Insert Tempo Change",
+      label: "テンポ変化を挿入",
       onClick: () => {
         Dialog.create({
           component: TempoChangeDialog,
@@ -339,7 +339,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
 
     menuData.push({
       type: "button",
-      label: "Insert Time Signature Change",
+      label: "拍子変化を挿入",
       onClick: () => {
         Dialog.create({
           component: TimeSignatureChangeDialog,

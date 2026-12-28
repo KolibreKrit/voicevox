@@ -1,6 +1,7 @@
 import type { Patch } from "immer";
 import { z } from "zod";
 import type { Project as UfProject } from "@sevenc-nanashi/utaformatix-ts";
+import { createCommandMutationTree, type PayloadRecipeTree } from "./command";
 import type {
   MutationTree,
   MutationsBase,
@@ -11,7 +12,6 @@ import type {
   Store,
   DotNotationActionContext,
 } from "./vuex";
-import { createCommandMutationTree, type PayloadRecipeTree } from "./command";
 import type { WavStream } from "@/domain/wavStream";
 import type {
   AccentPhrase,
@@ -77,12 +77,14 @@ import type {
   Singer,
   SingingTeacher,
   Tempo,
+  TensionEditValue,
   TimeSignature,
   Track,
   VolumeEditValue,
 } from "@/domain/project/type";
 import type { LatestProjectType } from "@/infrastructures/projectFile/type";
 import type { WavFormat } from "@/helpers/fileDataGenerator";
+import type { Result } from "@/type/result";
 
 /**
  * エディタ用のAudioQuery
@@ -115,11 +117,7 @@ export type EngineState = "STARTING" | "FAILED_STARTING" | "ERROR" | "READY";
 export type AltPortInfos = Record<EngineId, string>;
 
 export type SaveResult =
-  | "SUCCESS"
-  | "WRITE_ERROR"
-  | "ENGINE_ERROR"
-  | "UNKNOWN_ERROR"
-  | "CANCELED";
+  "SUCCESS" | "WRITE_ERROR" | "ENGINE_ERROR" | "UNKNOWN_ERROR" | "CANCELED";
 export type SaveResultObject = {
   result: SaveResult;
   path: string | undefined;
@@ -135,9 +133,9 @@ export type WatchStoreStatePlugin = (
 ) => void;
 
 export type StoreType<T, U extends "getter" | "mutation" | "action"> = {
-  [P in keyof T as Extract<keyof T[P], U> extends never
-    ? never
-    : P]: T[P] extends {
+  [
+    P in keyof T as Extract<keyof T[P], U> extends never ? never : P
+  ]: T[P] extends {
     [K in U]: infer R;
   }
     ? U extends "action"
@@ -402,10 +400,6 @@ export type AudioStoreTypes = {
     }): Promise<AccentPhrase[]>;
   };
 
-  DEFAULT_PROJECT_FILE_BASE_NAME: {
-    getter: string;
-  };
-
   DEFAULT_AUDIO_FILE_NAME: {
     getter(audioKey: AudioKey): string;
   };
@@ -435,6 +429,28 @@ export type AudioStoreTypes = {
 
   IS_STREAMING_SYNTHESIS_SUPPORTED: {
     getter: (audioItem: AudioItem) => boolean;
+  };
+
+  /**
+   * 音声と、それに対応するlab・テキストを生成する。ファイルへの書き出しは行わない。
+   */
+  GENERATE_AUDIO: {
+    action(payload: {
+      audioKey: AudioKey;
+      /** labの開始時刻。音声を繋げて書き出すときに、1つ前の音声のlabの終了時刻を渡す。 */
+      // TODO: labをずらす処理を呼び出し側に移動する
+      // ref: https://github.com/VOICEVOX/voicevox/issues/3227
+      labOffset?: number;
+    }): Promise<
+      Result<
+        {
+          audio: Blob;
+          lab: string;
+          text: string;
+        },
+        "engine"
+      >
+    >;
   };
 
   GENERATE_AND_SAVE_AUDIO_FILE: {
@@ -550,8 +566,7 @@ export type AudioCommandStoreTypes = {
     mutation: { audioKey: AudioKey; accentPhrases: AccentPhrase[] };
     action(
       payload: { audioKey: AudioKey; accentPhraseIndex: number } & (
-        | { isPause: false; moraIndex: number }
-        | { isPause: true }
+        { isPause: false; moraIndex: number } | { isPause: true }
       ),
     ): void;
   };
@@ -870,16 +885,17 @@ export type NoteEditTool = "SELECT_FIRST" | "EDIT_FIRST";
 export type PitchEditTool = "DRAW" | "ERASE";
 // ボリューム編集ツール（VolumeEditor 専用）
 export type VolumeEditTool = "DRAW" | "ERASE";
+// テンション編集ツール（TensionEditor 専用）
+export type TensionEditTool = "DRAW" | "ERASE";
 // 音素タイミング編集ツール
 export type PhonemeTimingEditTool = "MOVE" | "ERASE";
 // パラメータパネル内の編集対象
 // NOTE: 音素タイミング編集などを追加する際に拡張
-export type ParameterPanelEditTarget = "PHONEME_TIMING" | "VOLUME";
+export type ParameterPanelEditTarget = "PHONEME_TIMING" | "VOLUME" | "TENSION";
 
 // プロジェクトの書き出しに使えるファイル形式
 export type ExportSongProjectFileType =
-  | SingleFileProjectFormat
-  | MultiFileProjectFormat;
+  SingleFileProjectFormat | MultiFileProjectFormat;
 
 export type TrackParameters = {
   gain: boolean;
@@ -896,9 +912,7 @@ export type SongExportSetting = {
 };
 
 export type SongExportState =
-  | "EXPORTING_AUDIO"
-  | "EXPORTING_LABEL"
-  | "NOT_EXPORTING";
+  "EXPORTING_AUDIO" | "EXPORTING_LABEL" | "NOT_EXPORTING";
 
 export type SongStoreState = {
   tpqn: number; // Ticks Per Quarter Note
@@ -922,6 +936,7 @@ export type SongStoreState = {
   sequencerNoteTool: NoteEditTool;
   sequencerPitchTool: PitchEditTool;
   sequencerVolumeTool: VolumeEditTool;
+  sequencerTensionTool: TensionEditTool;
   sequencerPhonemeTimingTool: PhonemeTimingEditTool;
   parameterPanelEditTarget: ParameterPanelEditTarget;
   sequencerVolumeVisible: boolean;
@@ -956,7 +971,7 @@ export type SongStoreTypes = {
   SET_SINGER: {
     mutation: { singer?: Singer; withRelated?: boolean; trackId: TrackId };
     action(payload: {
-      singer?: Singer;
+      singer: Singer | "default";
       withRelated?: boolean;
       trackId: TrackId;
     }): void;
@@ -1099,6 +1114,18 @@ export type SongStoreTypes = {
       trackId: TrackId;
     };
   };
+  SET_TENSION_EDIT_DATA: {
+    mutation: {
+      tensionArray: TensionEditValue[];
+      startFrame: number;
+      trackId: TrackId;
+    };
+    action(payload: {
+      tensionArray: TensionEditValue[];
+      startFrame: number;
+      trackId: TrackId;
+    }): void;
+  };
 
   ERASE_PHONEME_TIMING_EDITS: {
     mutation: {
@@ -1112,6 +1139,13 @@ export type SongStoreTypes = {
   };
 
   ERASE_VOLUME_EDIT_DATA: {
+    mutation: {
+      ranges: Array<{ startFrame: number; endFrame: number }>;
+      trackId: TrackId;
+    };
+  };
+
+  ERASE_TENSION_EDIT_DATA: {
     mutation: {
       ranges: Array<{ startFrame: number; endFrame: number }>;
       trackId: TrackId;
@@ -1267,6 +1301,11 @@ export type SongStoreTypes = {
   SET_SEQUENCER_VOLUME_TOOL: {
     mutation: { sequencerVolumeTool: VolumeEditTool };
     action(payload: { sequencerVolumeTool: VolumeEditTool }): void;
+  };
+
+  SET_SEQUENCER_TENSION_TOOL: {
+    mutation: { sequencerTensionTool: TensionEditTool };
+    action(payload: { sequencerTensionTool: TensionEditTool }): void;
   };
 
   SET_SEQUENCER_PHONEME_TIMING_TOOL: {
@@ -1682,6 +1721,19 @@ export type SongCommandStoreTypes = {
     }): void;
   };
 
+  COMMAND_SET_TENSION_EDIT_DATA: {
+    mutation: {
+      tensionArray: TensionEditValue[];
+      startFrame: number;
+      trackId: TrackId;
+    };
+    action(payload: {
+      tensionArray: TensionEditValue[];
+      startFrame: number;
+      trackId: TrackId;
+    }): void;
+  };
+
   COMMAND_ERASE_PITCH_EDIT_DATA: {
     mutation: { startFrame: number; frameLength: number; trackId: TrackId };
     action(payload: {
@@ -1692,6 +1744,17 @@ export type SongCommandStoreTypes = {
   };
 
   COMMAND_ERASE_VOLUME_EDIT_DATA: {
+    mutation: {
+      ranges: Array<{ startFrame: number; endFrame: number }>;
+      trackId: TrackId;
+    };
+    action(payload: {
+      ranges: Array<{ startFrame: number; endFrame: number }>;
+      trackId: TrackId;
+    }): void;
+  };
+
+  COMMAND_ERASE_TENSION_EDIT_DATA: {
     mutation: {
       ranges: Array<{ startFrame: number; endFrame: number }>;
       trackId: TrackId;
@@ -1811,6 +1874,10 @@ export type CommandStoreTypes = {
   REDO: {
     mutation: { editor: EditorType };
     action(payload: { editor: EditorType }): void;
+  };
+
+  ACTIVATE_NEAREST_AUDIO_ITEM_IF_REMOVED: {
+    action(payload: { previousAudioKeys: AudioKey[] }): void;
   };
 
   LAST_COMMAND_IDS: {
@@ -2068,6 +2135,10 @@ export type ProjectStoreTypes = {
 
   PROJECT_NAME: {
     getter: string | undefined;
+  };
+
+  DEFAULT_PROJECT_FILE_BASE_NAME: {
+    getter: string;
   };
 
   SET_PROJECT_FILEPATH: {

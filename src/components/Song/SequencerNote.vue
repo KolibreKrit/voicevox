@@ -35,7 +35,7 @@
       transitionShow=""
       transitionHide=""
     >
-      Notes overlap
+      {{ getEditorText("ノートが重なっています", "Notes overlap") }}
     </QTooltip>
     <QTooltip
       v-if="hasPhraseError"
@@ -45,7 +45,7 @@
       transitionShow=""
       transitionHide=""
     >
-      VOICEVOX can't sing this phrase. Give each note one Japanese kana.
+      {{ phraseErrorMessage }}
     </QTooltip>
   </div>
   <div
@@ -65,18 +65,19 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { getEditorText } from "@/svcover";
+import ContextMenu, {
+  type ContextMenuItemData,
+} from "@/components/Menu/ContextMenu/Container.vue";
 import { useStore } from "@/store";
 import type { Note } from "@/domain/project/type";
-import { getDefaultLyric } from "@/song/domain";
+import { getDefaultLyric, isSingleMoraLyric } from "@/song/domain";
 import {
   getKeyBaseHeight,
   tickToBaseX,
   noteNumberToBaseY,
   type PreviewMode,
 } from "@/song/viewHelper";
-import ContextMenu, {
-  type ContextMenuItemData,
-} from "@/components/Menu/ContextMenu/Container.vue";
 
 const props = defineProps<{
   note: Note;
@@ -164,14 +165,30 @@ const hasPhraseError = computed(() => {
   );
 });
 
+// ノートの歌詞。未設定の場合はデフォルトの歌詞
+const noteLyric = computed(
+  () =>
+    props.note.lyric ??
+    getDefaultLyric(props.note.noteNumber, state.defaultLyricMode),
+);
+
+// フレーズ生成エラーのメッセージ。
+// 歌詞以外が原因のこともあるため、このノートの歌詞が正しくないときだけ歌詞について案内する
+const phraseErrorMessage = computed(() =>
+  isSingleMoraLyric(noteLyric.value)
+    ? getEditorText(
+        "フレーズが生成できません。",
+        "VOICEVOX could not sing this phrase.",
+      )
+    : getEditorText(
+        "フレーズが生成できません。各ノートの歌詞はひらがな・カタカナ1文字と拗音までです。",
+        "VOICEVOX could not sing this phrase. Give each note one Japanese kana.",
+      ),
+);
+
 // 表示する歌詞。
 // 優先度：入力中の歌詞 > 渡された（=Storeの）歌詞
-const lyricToDisplay = computed(() => {
-  const noteLyric =
-    props.note.lyric ??
-    getDefaultLyric(props.note.noteNumber, state.defaultLyricMode);
-  return props.previewLyric ?? noteLyric;
-});
+const lyricToDisplay = computed(() => props.previewLyric ?? noteLyric.value);
 
 // 状態に応じたCSSクラス
 const classes = computed(() => {
@@ -198,7 +215,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
   return [
     {
       type: "button",
-      label: "Copy",
+      label: getEditorText("コピー", "Copy"),
       disabled: props.nowPreviewing,
       onClick: async () => {
         contextMenu.value?.hide();
@@ -208,7 +225,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
     },
     {
       type: "button",
-      label: "Cut",
+      label: getEditorText("切り取り", "Cut"),
       disabled: props.nowPreviewing,
       onClick: async () => {
         contextMenu.value?.hide();
@@ -219,7 +236,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
     { type: "separator" },
     {
       type: "button",
-      label: "Quantize",
+      label: getEditorText("クオンタイズ", "Quantize"),
       disabled: props.nowPreviewing || !props.isSelected,
       onClick: async () => {
         contextMenu.value?.hide();
@@ -230,7 +247,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
     { type: "separator" },
     {
       type: "button",
-      label: "Delete",
+      label: getEditorText("削除", "Delete"),
       disabled: props.nowPreviewing || !props.isSelected,
       onClick: async () => {
         contextMenu.value?.hide();

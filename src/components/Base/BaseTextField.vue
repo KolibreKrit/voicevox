@@ -31,26 +31,26 @@
 
     <template #menu>
       <BaseContextMenuItem
-        label="Cut"
+        :label="getEditorText('切り取り', 'Cut')"
         shortcut="Ctrl+X"
         :disabled="disabled || readonly || !isTextSelected"
         @select="cut"
       />
       <BaseContextMenuItem
-        label="Copy"
+        :label="getEditorText('コピー', 'Copy')"
         shortcut="Ctrl+C"
         :disabled="disabled || !isTextSelected"
         @select="copy"
       />
       <BaseContextMenuItem
-        label="Paste"
+        :label="getEditorText('貼り付け', 'Paste')"
         shortcut="Ctrl+V"
         :disabled="disabled || readonly"
         @select="paste"
       />
       <BaseContextMenuSeparator />
       <BaseContextMenuItem
-        label="Select All"
+        :label="getEditorText('すべて選択', 'Select All')"
         shortcut="Ctrl+A"
         :disabled="disabled || readonly"
         @select="selectAll"
@@ -66,6 +66,7 @@ import { computed, nextTick, ref, useSlots, useTemplateRef, watch } from "vue";
 import BaseContextMenu from "./BaseContextMenu.vue";
 import BaseContextMenuItem from "./BaseContextMenuItem.vue";
 import BaseContextMenuSeparator from "./BaseContextMenuSeparator.vue";
+import { getEditorText } from "@/svcover";
 
 defineProps<{
   placeholder?: string;

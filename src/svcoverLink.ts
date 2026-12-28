@@ -21,22 +21,22 @@
  * - `selected` {revision, track}, `play`, `stop`, and `seek` {seconds}.
  */
 import { nextTick, toRaw, watch } from "vue";
-import { playheadPosition, singingVoiceOf } from "@/store/song";
-import type { Store } from "@/store";
-import type { Phrase } from "@/store/type";
-import type { PhonemeTimingEdit } from "@/domain/project/type";
-import { applySongProjectToStore } from "@/store/project";
-import { replacing, send, stage, type StageFrame } from "@/svcover";
-import { toProjectFileTrack } from "@/infrastructures/projectFile/conversion";
+import { playheadPosition, getSingingVoice } from "./store/song";
+import type { Store } from "./store";
+import type { Phrase } from "./store/type";
+import type { PhonemeTimingEdit } from "./domain/project/type";
+import { applySongProjectToStore } from "./store/project";
+import { replacing, send, stage, type StageFrame } from "./svcover";
+import { toProjectFileTrack } from "./infrastructures/projectFile/conversion";
 import {
   computeEditedPhonemeTimings,
   toPhonemeTimings,
   type PhonemeTiming,
-} from "@/song/domain";
-import { showAlertDialog } from "@/components/Dialog/Dialog";
-import { NoteId, TrackId } from "@/type/preload";
+} from "./song/domain";
+import { showAlertDialog } from "./components/Dialog/Dialog";
+import { NoteId, TrackId } from "./type/preload";
 
-const base64 = (voice: Blob) =>
+const encodeVoice = (voice: Blob) =>
   new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
@@ -47,7 +47,7 @@ const base64 = (voice: Blob) =>
     reader.readAsDataURL(voice);
   });
 
-const compact = (timings: PhonemeTiming[]) =>
+const packTimings = (timings: PhonemeTiming[]) =>
   timings.map((timing) => [
     timing.noteId ?? "",
     timing.phoneme,
@@ -64,9 +64,9 @@ export const connect = (store: Store) => {
   const sentQueries = new Map<string, string>();
   let sentTracks = new Map<TrackId, string>();
 
-  const seconds = (ticks: number) => store.getters.TICK_TO_SECOND(ticks);
+  const getSeconds = (ticks: number) => store.getters.TICK_TO_SECOND(ticks);
 
-  const song = () => {
+  const getSong = () => {
     const { tpqn, tempos, timeSignatures, trackOrder } = store.state;
     return { tpqn, tempos, timeSignatures, trackOrder };
   };
@@ -82,11 +82,11 @@ export const connect = (store: Store) => {
     }
     sentTracks = next;
     edit++;
-    send("project", { revision, edit, song: song(), tracks });
+    send("project", { revision, edit, song: getSong(), tracks });
     queuePhrases();
   };
 
-  const phonemesOf = (phrase: Phrase) => {
+  const getPhrasePhonemes = (phrase: Phrase) => {
     const query =
       phrase.queryKey == undefined
         ? undefined
@@ -101,8 +101,8 @@ export const connect = (store: Store) => {
     );
     return {
       frameRate: query.frameRate,
-      own: compact(own),
-      edited: compact(edited),
+      own: packTimings(own),
+      edited: packTimings(edited),
     };
   };
 
@@ -116,7 +116,7 @@ export const connect = (store: Store) => {
     const phrases = [...store.state.phrases.entries()];
     const keys = new Set(phrases.map(([key]) => String(key)));
     for (const [key, phrase] of phrases) {
-      const phonemes = phonemesOf(phrase);
+      const phonemes = getPhrasePhonemes(phrase);
       if (phonemes == undefined) continue;
       const text = JSON.stringify(phonemes);
       if (sentQueries.get(key) === text) continue;
@@ -128,13 +128,13 @@ export const connect = (store: Store) => {
     for (const [key, phrase] of phrases) {
       let voice = "";
       if (phrase.state === "RENDERED" && phrase.singingVoiceKey != undefined) {
-        const blob = singingVoiceOf(phrase.singingVoiceKey);
+        const blob = getSingingVoice(phrase.singingVoiceKey);
         if (blob != undefined) {
           voice = phrase.singingVoiceKey;
           voices.add(voice);
           if (!sentVoices.has(voice)) {
             sentVoices.add(voice);
-            send("voice", { key: voice, wav: await base64(blob) });
+            send("voice", { key: voice, wav: await encodeVoice(blob) });
           }
         }
       }
@@ -142,8 +142,8 @@ export const connect = (store: Store) => {
         key,
         track: phrase.trackId,
         start: phrase.startTime,
-        from: seconds(phrase.notes[0].position),
-        to: seconds(
+        from: getSeconds(phrase.notes[0].position),
+        to: getSeconds(
           Math.max(
             ...phrase.notes.map((note) => note.position + note.duration),
           ),

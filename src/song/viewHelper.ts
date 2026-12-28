@@ -1,13 +1,13 @@
 import { z } from "zod";
 import type { StyleInfo } from "@/type/preload";
 import { isMac } from "@/helpers/platform";
-import { DEFAULT_STYLE_NAME } from "@/store/utility";
-import { englishName, hosted } from "@/svcover";
+import { getEditorText, getEnglishName } from "@/svcover";
 
 const BASE_X_PER_QUARTER_NOTE = 120;
 const BASE_Y_PER_SEMITONE = 30;
 
 export const SEQUENCER_MIN_NUM_MEASURES = 32;
+export const SEQUENCER_KEYS_WIDTH = 48;
 export const ZOOM_X_MIN = 0.15;
 export const ZOOM_X_MAX = 2;
 export const ZOOM_X_STEP = 0.05;
@@ -110,21 +110,20 @@ export const getNumKeys = () => {
 };
 
 export const getStyleDescription = (style: StyleInfo) => {
-  if (hosted) return englishName(style.styleName ?? DEFAULT_STYLE_NAME);
   const description: string[] = [];
   if (style.styleType === "talk" || style.styleType === "streaming_talk") {
-    description.push("Talk");
+    description.push(getEditorText("トーク", "Talk"));
   } else if (style.styleType === "frame_decode") {
-    description.push("Humming");
+    description.push(getEditorText("ハミング", "Humming"));
   } else if (style.styleType === "sing") {
-    description.push("Song");
+    description.push(getEditorText("ソング", "Song"));
   } else {
     throw new Error("Unknown style type.");
   }
   if (style.styleName != undefined) {
-    description.push(style.styleName);
+    description.push(getEnglishName(style.styleName));
   }
-  return description.join(" · ");
+  return description.join(getEditorText("・", " · "));
 };
 
 export type MouseButton = "LEFT_BUTTON" | "RIGHT_BUTTON" | "OTHER_BUTTON";

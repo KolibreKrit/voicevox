@@ -6,10 +6,11 @@ import type {
   singerSchema,
   singingTeacherSchema,
   tempoSchema,
+  tensionEditValueSchema,
   timeSignatureSchema,
   trackSchema,
   volumeEditValueSchema,
-} from "@/domain/project/schema";
+} from "./schema";
 import type { NoteId } from "@/type/preload";
 
 export type Tempo = z.infer<typeof tempoSchema>;
@@ -25,6 +26,8 @@ export type SingingTeacher = z.infer<typeof singingTeacherSchema>;
 export type Track = z.infer<typeof trackSchema>;
 
 export type VolumeEditValue = z.infer<typeof volumeEditValueSchema>;
+
+export type TensionEditValue = z.infer<typeof tensionEditValueSchema>;
 
 export type PhonemeTimingEdit = z.infer<typeof phonemeTimingEditSchema>;
 

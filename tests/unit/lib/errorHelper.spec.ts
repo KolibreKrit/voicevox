@@ -10,8 +10,7 @@ describe("errorToMessage", () => {
 
   it("SyntaxErrorインスタンス", () => {
     const input = new SyntaxError("syntax error instance");
-    const expected =
-      "(Internal error)\nSyntaxError: syntax error instance";
+    const expected = "(Internal error)\nSyntaxError: syntax error instance";
     expect(errorToMessage(input)).toEqual(expected);
   });
 
@@ -23,8 +22,7 @@ describe("errorToMessage", () => {
       }
     }
     const input = new CustomError("custom error instance");
-    const expected =
-      "(Internal error)\nCustomError: custom error instance";
+    const expected = "(Internal error)\nCustomError: custom error instance";
     expect(errorToMessage(input)).toEqual(expected);
   });
 
@@ -33,8 +31,7 @@ describe("errorToMessage", () => {
       [new Error("error1"), new Error("error2")],
       "aggregate error",
     );
-    const expected =
-      "(Internal error)\naggregate error\nerror1\nerror2";
+    const expected = "(Internal error)\naggregate error\nerror1\nerror2";
     expect(errorToMessage(input)).toEqual(expected);
   });
 
@@ -72,8 +69,7 @@ describe("errorToMessage", () => {
     const input = new DisplayableError("displayable error instance", {
       cause: new Error("cause"),
     });
-    const expected =
-      "displayable error instance\n(Internal error)\ncause";
+    const expected = "displayable error instance\n(Internal error)\ncause";
     expect(errorToMessage(input)).toEqual(expected);
   });
 

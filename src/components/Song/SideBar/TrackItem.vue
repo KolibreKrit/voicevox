@@ -13,21 +13,21 @@
         :menudata="[
           {
             type: 'button',
-            label: 'Add Track',
+            label: getEditorText('トラック追加', 'Add Track'),
             onClick: addTrack,
             disabled: hosted && tracks.size >= maxTracks,
             disableWhenUiLocked: true,
           },
           {
             type: 'button',
-            label: 'Duplicate Track',
+            label: getEditorText('トラック複製', 'Duplicate Track'),
             onClick: duplicateTrack,
             disabled: hosted && tracks.size >= maxTracks,
             disableWhenUiLocked: true,
           },
           {
             type: 'button',
-            label: 'Delete Track',
+            label: getEditorText('トラック削除', 'Delete Track'),
             onClick: deleteTrack,
             disabled: tracks.size === 1,
             disableWhenUiLocked: true,
@@ -51,19 +51,31 @@
         :class="props.draggableClass"
         @click.stop=""
       >
-        <div class="singer-icon-hitbox">
-          <SingerIcon
-            v-if="trackCharacter"
-            round
-            class="singer-icon"
-            size="3rem"
-            :style="trackCharacter.style"
-          />
-          <QAvatar v-else round size="3rem" color="primary"
-            ><span color="text-display-on-primary">?</span></QAvatar
+        <CharacterSelectMenu :trackId="props.trackId">
+          <button
+            type="button"
+            class="singer-icon-hitbox"
+            :aria-label="
+              props.isSingerLoading
+                ? getEditorText('シンガー読み込み中', 'Loading singer')
+                : singerName
+            "
+            :disabled="uiLocked || props.isSingerLoading"
+            @keyup.enter.stop
+            @keyup.space.stop
           >
-          <CharacterSelectMenu :trackId="props.trackId" />
-        </div>
+            <SongSkeleton
+              v-if="props.isSingerLoading"
+              width="3rem"
+              height="3rem"
+            />
+            <SongAvatar
+              v-else
+              size="3rem"
+              :src="trackCharacter?.style.iconPath"
+            />
+          </button>
+        </CharacterSelectMenu>
       </QItemSection>
       <!-- トラック名、キャラ名表示 -->
       <QItemSection>
@@ -79,7 +91,10 @@
             {{ track.name }}
           </div>
         </QItemLabel>
-        <QItemLabel v-if="trackCharacter" caption class="singer-name">
+        <QItemLabel v-if="props.isSingerLoading" caption>
+          <SongSkeleton width="72px" height="10px" />
+        </QItemLabel>
+        <QItemLabel v-else-if="trackCharacter" caption class="singer-name">
           <!-- ミュート中はアイコンを表示 -->
           <QIcon
             v-if="!shouldPlayTrack && !hosted"
@@ -107,7 +122,7 @@
             :disable="uiLocked || isThereSoloTrack"
             @click.stop="setTrackMute(!track.mute)"
           >
-            <QTooltip :delay="500">Mute</QTooltip>
+            <QTooltip :delay="500">ミュート</QTooltip>
           </QBtn>
           <QBtn
             :color="track.solo ? 'primary' : 'default'"
@@ -123,7 +138,7 @@
             :disable="uiLocked"
             @click.stop="setTrackSolo(!track.solo)"
           >
-            <QTooltip :delay="500">Solo</QTooltip>
+            <QTooltip :delay="500">ソロ</QTooltip>
           </QBtn>
         </div>
       </QItemSection>
@@ -170,16 +185,18 @@
 </template>
 <script setup lang="ts">
 import { computed, watchEffect, ref } from "vue";
-import CharacterSelectMenu from "@/components/Song/CharacterMenuButton/CharacterSelectMenu.vue";
-import SingerIcon from "@/components/Song/SingerIcon.vue";
-import { useStore } from "@/store";
+import CharacterSelectMenu from "../CharacterMenuButton/CharacterSelectMenu.vue";
 import ContextMenu from "@/components/Menu/ContextMenu/Container.vue";
+import SongAvatar from "@/components/SongBase/SongAvatar.vue";
+import SongSkeleton from "@/components/SongBase/SongSkeleton.vue";
+import { useStore } from "@/store";
 import { shouldPlayTracks } from "@/song/domain";
 import type { CharacterInfo, StyleInfo, TrackId } from "@/type/preload";
-import { englishName, hosted, maxTracks } from "@/svcover";
+import { getEditorText, getEnglishName, hosted, maxTracks } from "@/svcover";
 
 const props = defineProps<{
   trackId: TrackId;
+  isSingerLoading: boolean;
 
   draggableClass: string;
 }>();
@@ -274,7 +291,7 @@ const trackCharacter = computed<
 
   for (const character of store.state.characterInfos[
     track.value.singer.engineId
-  ]) {
+  ] ?? []) {
     for (const style of character.metas.styles) {
       if (style.styleId === track.value.singer.styleId) {
         return { character, style };
@@ -324,8 +341,8 @@ const deleteTrack = async () => {
 
 const singerName = computed(() => {
   const character = trackCharacter.value;
-  if (!character) return "Unknown singer";
-  return englishName(character.character.metas.speakerName);
+  if (!character) return getEditorText("不明なキャラクター", "Unknown singer");
+  return getEnglishName(character.character.metas.speakerName);
 });
 </script>
 <style scoped lang="scss">
@@ -414,7 +431,15 @@ const singerName = computed(() => {
 }
 
 .singer-icon-hitbox {
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
   cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
 }
 
 .track-name :deep(.q-field__control) {

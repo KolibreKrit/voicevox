@@ -1,10 +1,6 @@
 <template>
   <div class="parameter-panel">
-    <div class="tool-area">
-      Parameters
-      <!-- 仮のSwitcher -->
-      <ParameterPanelEditTargetSwitcher :editTarget :changeEditTarget />
-    </div>
+    <ParameterPanelEditToolBar />
     <div class="edit-area">
       <SequencerPhonemeTimingEditor
         v-if="editTarget === 'PHONEME_TIMING'"
@@ -25,17 +21,28 @@
           (anchorX, deltaY) => emit('zoomTimeline', anchorX, deltaY)
         "
       />
+      <SequencerTensionEditor
+        v-if="editTarget === 'TENSION'"
+        :viewportInfo
+        @update:needsAutoScroll="
+          (value) => emit('update:needsAutoScroll', value)
+        "
+        @panTimeline="(deltaX) => emit('panTimeline', deltaX)"
+        @zoomTimeline="
+          (anchorX, deltaY) => emit('zoomTimeline', anchorX, deltaY)
+        "
+      />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from "vue";
-import SequencerVolumeEditor from "@/components/Song/SequencerVolumeEditor/Container.vue";
+import SequencerVolumeEditor from "./SequencerVolumeEditor/Container.vue";
+import SequencerTensionEditor from "./SequencerTensionEditor/Container.vue";
+import SequencerPhonemeTimingEditor from "./SequencerPhonemeTimingEditor.vue";
+import ParameterPanelEditToolBar from "./EditToolBar/ParameterPanelEditToolBar/Container.vue";
 import { useStore } from "@/store";
-import type { ParameterPanelEditTarget } from "@/store/type";
-import ParameterPanelEditTargetSwitcher from "@/components/Song/ParameterPanelEditTargetSwitcher.vue";
-import SequencerPhonemeTimingEditor from "@/components/Song/SequencerPhonemeTimingEditor.vue";
 import type { ViewportInfo } from "@/song/viewHelper";
 
 defineProps<{ viewportInfo: ViewportInfo }>();
@@ -49,10 +56,6 @@ const emit = defineEmits<{
 const store = useStore();
 
 const editTarget = computed(() => store.state.parameterPanelEditTarget);
-
-const changeEditTarget = (editTarget: ParameterPanelEditTarget) => {
-  void store.actions.SET_PARAMETER_PANEL_EDIT_TARGET({ editTarget });
-};
 </script>
 
 <style scoped lang="scss">
@@ -65,18 +68,7 @@ const changeEditTarget = (editTarget: ParameterPanelEditTarget) => {
 
   overflow: hidden;
   display: grid;
-  grid-template-rows: 48px 1fr;
-}
-
-.tool-area {
-  grid-column: 1;
-  grid-row: 1;
-  border-bottom: solid 1px var(--scheme-color-song-piano-keys-right-border);
-
-  display: flex;
-  align-items: center;
-  padding-left: 8px;
-  column-gap: 8px;
+  grid-template-rows: auto 1fr;
 }
 
 .edit-area {

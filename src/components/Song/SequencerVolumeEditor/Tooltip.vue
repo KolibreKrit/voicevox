@@ -40,7 +40,7 @@ const tooltipStyle = computed(() => {
   }
   const minLeft = VOLUME_EDITOR_LAYOUT.keyColumnWidthPx;
   // エリアが狭くてツールチップが収まらない場合は、
-  // レーンの左上に置き、右下へのはみ出しは許容する
+  // ボリュームエディターの左上に置き、右下へのはみ出しは許容する
   const maxLeft = Math.max(
     minLeft,
     width - VOLUME_EDITOR_LAYOUT.tooltipClampWidthPx,
@@ -68,11 +68,9 @@ const tooltipStyle = computed(() => {
 </script>
 
 <style scoped lang="scss">
-@use "@/styles/v2/variables" as vars;
-
 .volume-value-tooltip {
   position: absolute;
-  z-index: calc(#{vars.$z-index-song-tool-palette} + 1);
+  z-index: 3;
   box-sizing: border-box;
   min-width: v-bind("`${VOLUME_EDITOR_LAYOUT.tooltipMinWidthPx}px`");
   height: v-bind("`${VOLUME_EDITOR_LAYOUT.tooltipHeightPx}px`");

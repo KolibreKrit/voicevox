@@ -20,6 +20,7 @@ import {
   buildAudioFileNameFromRawData,
   getToolbarButtonName,
   isOnCommandOrCtrlKeyDown,
+  findInitialSinger,
   findInitialSingingTeacher,
   filterCharacterInfosByStyleType,
   generateUniqueFilePath,
@@ -108,7 +109,7 @@ function findMora(
 
 test("formatCharacterStyleName", () => {
   expect(formatCharacterStyleName("四国めたん", DEFAULT_STYLE_NAME)).toEqual(
-    "四国めたん (ノーマル)",
+    "四国めたん（ノーマル）",
   );
 });
 
@@ -314,6 +315,47 @@ test("buildAudioFileNameFromRawData", () => {
   );
 });
 
+describe("buildAudioFileNameFromRawData の文字数指定", () => {
+  const vars = {
+    index: 0,
+    characterName: "キャラ１",
+    text: "今日の天気は晴れのち曇りです",
+    styleName: "スタイル１",
+    date: "20210801",
+    projectName: "サンプルプロジェクト",
+  };
+
+  it("文字数指定がなければテキストを10文字に切り詰める", () => {
+    expect(buildAudioFileNameFromRawData("$連番$_$テキスト$", vars)).toBe(
+      "001_今日の天気は晴れの…",
+    );
+  });
+
+  it("文字数指定があればその文字数で切り詰める", () => {
+    expect(buildAudioFileNameFromRawData("$連番$_$テキスト[20]$", vars)).toBe(
+      "001_今日の天気は晴れのち曇りです",
+    );
+    expect(buildAudioFileNameFromRawData("$連番$_$テキスト[5]$", vars)).toBe(
+      "001_今日の天…",
+    );
+  });
+
+  it("切り詰めないタグにも文字数を指定できる", () => {
+    expect(
+      buildAudioFileNameFromRawData("$連番$_$プロジェクト名[4]$", vars),
+    ).toBe("001_サンプ…");
+  });
+
+  it("不正な文字数指定は置換しない", () => {
+    expect(buildAudioFileNameFromRawData("$連番$_$テキスト[0]$", vars)).toBe(
+      "001_$テキスト[0]$",
+    );
+    expect(buildAudioFileNameFromRawData("$連番$_$テキスト[100]$", vars)).toBe(
+      "001_$テキスト[100]$",
+    );
+  });
+});
+
 test("getToolbarButtonName", () => {
   expect(getToolbarButtonName("PLAY_CONTINUOUSLY")).toBe("連続再生");
   expect(getToolbarButtonName("STOP")).toBe("停止");
@@ -345,11 +387,7 @@ test("isOnCommandOrCtrlKeyDown", () => {
 describe("filterCharacterInfosByStyleType", () => {
   const createCharacterInfo = (
     styleTypes: (
-      | undefined
-      | "talk"
-      | "frame_decode"
-      | "singing_teacher"
-      | "sing"
+      undefined | "talk" | "frame_decode" | "singing_teacher" | "sing"
     )[],
   ): CharacterInfo => {
     const engineId = EngineId(uuid4());
@@ -426,29 +464,75 @@ describe("filterCharacterInfosByStyleType", () => {
   });
 });
 
-describe("findInitialSingingTeacher", () => {
-  const createCharacterInfo = (
-    engineId: EngineId,
-    speakerUuid: string,
-    styles: { styleId: number; styleType: StyleType }[],
-  ): CharacterInfo => ({
-    portraitPath: "path/to/portrait",
-    metas: {
-      policy: "policy",
-      speakerName: "speakerName",
-      speakerUuid: SpeakerId(speakerUuid),
-      styles: styles.map(({ styleId, styleType }) => ({
-        styleType,
-        styleName: "styleName",
-        engineId,
-        styleId: StyleId(styleId),
-        iconPath: "path/to/icon",
-        portraitPath: "path/to/portrait",
-        voiceSamplePaths: [],
-      })),
-    },
+const createCharacterInfo = (
+  engineId: EngineId,
+  speakerUuid: string,
+  styles: { styleId: number; styleType: StyleType }[],
+): CharacterInfo => ({
+  portraitPath: "path/to/portrait",
+  metas: {
+    policy: "policy",
+    speakerName: "speakerName",
+    speakerUuid: SpeakerId(speakerUuid),
+    styles: styles.map(({ styleId, styleType }) => ({
+      styleType,
+      styleName: "styleName",
+      engineId,
+      styleId: StyleId(styleId),
+      iconPath: "path/to/icon",
+      portraitPath: "path/to/portrait",
+      voiceSamplePaths: [],
+    })),
+  },
+});
+
+describe("findInitialSinger", () => {
+  const engineIdA = EngineId("00000000-0000-0000-0000-000000000001");
+  const engineIdB = EngineId("00000000-0000-0000-0000-000000000002");
+
+  test("ハミングのスタイルが先にあっても、最初のソングのスタイルを選ぶ", () => {
+    const characterInfos = [
+      createCharacterInfo(engineIdA, uuid4(), [
+        { styleId: 1, styleType: "frame_decode" },
+      ]),
+      createCharacterInfo(engineIdB, uuid4(), [
+        { styleId: 2, styleType: "frame_decode" },
+        { styleId: 3, styleType: "sing" },
+      ]),
+      createCharacterInfo(engineIdA, uuid4(), [
+        { styleId: 4, styleType: "sing" },
+      ]),
+    ];
+
+    expect(findInitialSinger(characterInfos)).toEqual({
+      engineId: engineIdB,
+      styleId: StyleId(3),
+    });
   });
 
+  test("ソングのスタイルがなければ最初のハミングのスタイルを選ぶ", () => {
+    const characterInfos = [
+      createCharacterInfo(engineIdB, uuid4(), [
+        { styleId: 1, styleType: "frame_decode" },
+        { styleId: 2, styleType: "frame_decode" },
+      ]),
+      createCharacterInfo(engineIdA, uuid4(), [
+        { styleId: 3, styleType: "frame_decode" },
+      ]),
+    ];
+
+    expect(findInitialSinger(characterInfos)).toEqual({
+      engineId: engineIdB,
+      styleId: StyleId(1),
+    });
+  });
+
+  test("歌手がいなければundefinedを返す", () => {
+    expect(findInitialSinger([])).toBeUndefined();
+  });
+});
+
+describe("findInitialSingingTeacher", () => {
   const engineIdA = EngineId("00000000-0000-0000-0000-000000000001");
   test("選択した歌手のスタイルが歌い方に使える場合はそのスタイルを選ぶ", () => {
     const singer = { engineId: engineIdA, styleId: StyleId(1) };
@@ -461,6 +545,38 @@ describe("findInitialSingingTeacher", () => {
 
     expect(findInitialSingingTeacher(singer.styleId, characterInfos)).toEqual({
       styleId: singer.styleId,
+    });
+  });
+
+  describe("歌い方が設定済みの場合", () => {
+    const characterInfos = [
+      createCharacterInfo(engineIdA, uuid4(), [
+        { styleId: 3, styleType: "singing_teacher" },
+      ]),
+      createCharacterInfo(engineIdA, uuid4(), [
+        { styleId: 1, styleType: "sing" },
+        { styleId: 2, styleType: "frame_decode" },
+      ]),
+    ];
+    const current = { styleId: StyleId(3) };
+
+    test("ソングを選択した場合は現在の歌い方より本人の歌い方を優先する", () => {
+      expect(
+        findInitialSingingTeacher(StyleId(1), characterInfos, current),
+      ).toEqual({ styleId: StyleId(1) });
+    });
+
+    test("ハミングを選択した場合は現在の歌い方を維持する", () => {
+      expect(
+        findInitialSingingTeacher(StyleId(2), characterInfos, current),
+      ).toEqual(current);
+    });
+
+    test("現在の歌い方が利用できない場合は同じキャラクターの歌い方を選ぶ", () => {
+      const unavailable = { styleId: StyleId(99) };
+      expect(
+        findInitialSingingTeacher(StyleId(2), characterInfos, unavailable),
+      ).toEqual({ styleId: StyleId(1) });
     });
   });
 

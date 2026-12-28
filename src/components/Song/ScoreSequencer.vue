@@ -5,26 +5,13 @@
       :key="roll.track"
       :frame="stage"
       :roll
-      :headerOffset="sequencerBody?.getBoundingClientRect().top ?? 0"
+      :headerOffset="stageHeaderOffset"
     />
   </Teleport>
-  <QSplitter
-    v-bind="$attrs"
-    :modelValue="isParameterPanelOpen ? parameterPanelHeight : 0"
-    reverse
-    unit="px"
-    horizontal
-    :disable="!isParameterPanelOpen"
-    :separatorStyle="{
-      display: isParameterPanelOpen ? 'block' : 'none',
-      // NOTE: 当たり判定を小さくする
-      overflow: 'hidden',
-      height: '4px',
-    }"
-    @update:modelValue="setParameterPanelHeight"
-  >
-    <template #before>
+  <SongSplitterGroup v-bind="$attrs" direction="vertical">
+    <SongSplitterPanel :order="1">
       <div class="score-sequencer full-height">
+        <SequencerEditToolBar class="sequencer-edit-toolbar" />
         <!-- 左上の角 -->
         <div class="sequencer-corner"></div>
         <!-- ルーラー -->
@@ -82,7 +69,7 @@
             'edit-pitch': editTarget === 'PITCH',
             [cursorClass]: true,
           }"
-          aria-label="Piano roll"
+          :aria-label="getEditorText('シーケンサ', 'Piano roll')"
           @pointerdown="onPointerDown"
           @pointerenter="onPointerEnter"
           @pointerleave="onPointerLeave"
@@ -204,37 +191,29 @@
           @update:modelValue="setZoomY"
         />
         <ContextMenu ref="contextMenu" :menudata="contextMenuData" />
-        <SequencerToolPalette
-          :editTarget
-          :sequencerNoteTool
-          :sequencerPitchTool
-          @update:sequencerNoteTool="
-            (value) =>
-              store.actions.SET_SEQUENCER_NOTE_TOOL({
-                sequencerNoteTool: value,
-              })
-          "
-          @update:sequencerPitchTool="
-            (value) =>
-              store.actions.SET_SEQUENCER_PITCH_TOOL({
-                sequencerPitchTool: value,
-              })
-          "
-        />
       </div>
+    </SongSplitterPanel>
+    <template v-if="isParameterPanelOpen">
+      <SongSplitterResizeHandle hitArea="end" />
+      <SongSplitterPanel
+        :order="2"
+        sizeUnit="px"
+        :defaultSize="parameterPanelHeight"
+        :minSize="MIN_PARAMETER_PANEL_HEIGHT"
+        :maxSize="MAX_PARAMETER_PANEL_HEIGHT"
+        @resizeCommit="setParameterPanelHeight"
+      >
+        <SequencerParameterPanel
+          :viewportInfo
+          @update:needsAutoScroll="
+            (value) => (parameterPanelNeedsAutoScroll = value)
+          "
+          @panTimeline="panTimelineBy"
+          @zoomTimeline="zoomTimelineAt"
+        />
+      </SongSplitterPanel>
     </template>
-    <template #after>
-      <SequencerParameterPanel
-        v-if="isParameterPanelOpen"
-        :viewportInfo
-        @update:needsAutoScroll="
-          (value) => (parameterPanelNeedsAutoScroll = value)
-        "
-        @panTimeline="panTimelineBy"
-        @zoomTimeline="zoomTimelineAt"
-      />
-    </template>
-  </QSplitter>
+  </SongSplitterGroup>
 </template>
 
 <script lang="ts">
@@ -259,21 +238,25 @@ import {
   provide,
 } from "vue";
 import StageRoll from "./StageRoll.vue";
-import SequencerParameterPanel from "@/components/Song/SequencerParameterPanel.vue";
-import SequencerGridSpacer from "@/components/Song/SequencerGridSpacer.vue";
+import SequencerGridSpacer from "./SequencerGridSpacer.vue";
+import SequencerParameterPanel from "./SequencerParameterPanel.vue";
+import SequencerGrid from "./SequencerGrid/Container.vue";
+import SequencerRuler from "./SequencerRuler/Container.vue";
+import SequencerKeys from "./SequencerKeys.vue";
+import SequencerNote from "./SequencerNote.vue";
+import SequencerShadowNote from "./SequencerShadowNote.vue";
+import SequencerPhraseIndicator from "./SequencerPhraseIndicator.vue";
+import CharacterPortrait from "./CharacterPortrait.vue";
+import SequencerPitch from "./SequencerPitch.vue";
+import SequencerLyricInput from "./SequencerLyricInput.vue";
+import SequencerEditToolBar from "./EditToolBar/SequencerEditToolBar/Container.vue";
+import SongSplitterGroup from "@/components/SongBase/SongSplitterGroup.vue";
+import SongSplitterPanel from "@/components/SongBase/SongSplitterPanel.vue";
+import SongSplitterResizeHandle from "@/components/SongBase/SongSplitterResizeHandle.vue";
 import ContextMenu, {
   type ContextMenuItemData,
 } from "@/components/Menu/ContextMenu/Container.vue";
-import { useStore } from "@/store";
-import type { Note } from "@/domain/project/type";
-import {
-  getNoteDuration,
-  getTimeSignaturePositions,
-  noteNumberToFrequency,
-  tickToMeasureNumber,
-  tickToSecond,
-} from "@/song/music";
-import { getEndTicksOfPhrase, getStartTicksOfPhrase } from "@/song/domain";
+import { clamp, getLast } from "@/song/utility";
 import {
   tickToBaseX,
   baseXToTick,
@@ -288,22 +271,22 @@ import {
   ZOOM_Y_STEP,
   PREVIEW_SOUND_DURATION,
   SEQUENCER_MIN_NUM_MEASURES,
+  SEQUENCER_KEYS_WIDTH,
 } from "@/song/viewHelper";
-import { clamp, getLast } from "@/song/utility";
-import SequencerGrid from "@/components/Song/SequencerGrid/Container.vue";
-import SequencerRuler from "@/components/Song/SequencerRuler/Container.vue";
-import SequencerKeys from "@/components/Song/SequencerKeys.vue";
-import SequencerNote from "@/components/Song/SequencerNote.vue";
-import SequencerShadowNote from "@/components/Song/SequencerShadowNote.vue";
-import SequencerPhraseIndicator from "@/components/Song/SequencerPhraseIndicator.vue";
-import CharacterPortrait from "@/components/Song/CharacterPortrait.vue";
-import SequencerPitch from "@/components/Song/SequencerPitch.vue";
-import SequencerLyricInput from "@/components/Song/SequencerLyricInput.vue";
-import SequencerToolPalette from "@/components/Song/SequencerToolPalette.vue";
+import { getEndTicksOfPhrase, getStartTicksOfPhrase } from "@/song/domain";
+import {
+  getNoteDuration,
+  getTimeSignaturePositions,
+  noteNumberToFrequency,
+  tickToMeasureNumber,
+  tickToSecond,
+} from "@/song/music";
+import { useStore } from "@/store";
+import type { Note } from "@/domain/project/type";
 import { isOnCommandOrCtrlKeyDown } from "@/store/utility";
 import { createLogger } from "@/helpers/log";
 import { useHotkeyManager } from "@/plugins/hotkeyPlugin";
-import { stage, takeEditCommands } from "@/svcover";
+import { getEditorText, stage, takeEditCommands } from "@/svcover";
 import { useSequencerStateMachine } from "@/composables/useSequencerStateMachine";
 import type {
   PositionOnSequencer,
@@ -313,6 +296,8 @@ import { useAutoScrollOnEdge } from "@/composables/useAutoScrollOnEdge";
 import { assertNonNullable } from "@/type/utility";
 
 const { warn } = createLogger("ScoreSequencer");
+defineProps<{ stageHeaderOffset: number }>();
+
 const store = useStore();
 const state = store.state;
 
@@ -489,13 +474,13 @@ watch(
 );
 
 const setParameterPanelHeight = async (height: number) => {
-  if (!isParameterPanelOpen.value) return;
-  parameterPanelHeight.value = height;
+  const roundedHeight = Math.round(height);
+  parameterPanelHeight.value = roundedHeight;
   await store.actions.SET_ROOT_MISC_SETTING({
     key: "splitterPosition",
     value: {
       ...splitterPosition.value,
-      parameterPanelHeight: height,
+      parameterPanelHeight: roundedHeight,
     },
   });
 };
@@ -598,10 +583,6 @@ const guideLineX = computed(() => {
 
 // 編集対象
 const editTarget = computed(() => store.state.sequencerEditTarget);
-// 選択中のノート編集ツール
-const sequencerNoteTool = computed(() => state.sequencerNoteTool);
-// 選択中のピッチ編集ツール
-const sequencerPitchTool = computed(() => state.sequencerPitchTool);
 
 // カーソル用のCSSクラス名ヘルパー
 const cursorClass = computed(() => {
@@ -1179,7 +1160,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
       ? [
           {
             type: "button",
-            label: "Select Tool",
+            label: getEditorText("選択優先ツール", "Select Tool"),
             onClick: () => {
               contextMenu.value?.hide();
               void store.actions.SET_SEQUENCER_NOTE_TOOL({
@@ -1190,7 +1171,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
           },
           {
             type: "button",
-            label: "Edit Tool",
+            label: getEditorText("編集優先ツール", "Edit Tool"),
             onClick: () => {
               contextMenu.value?.hide();
               void store.actions.SET_SEQUENCER_NOTE_TOOL({
@@ -1204,7 +1185,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
       : [
           {
             type: "button",
-            label: "Draw Pitch Tool",
+            label: getEditorText("ピッチ描画ツール", "Draw Pitch Tool"),
             onClick: () => {
               contextMenu.value?.hide();
               void store.actions.SET_SEQUENCER_PITCH_TOOL({
@@ -1215,7 +1196,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
           },
           {
             type: "button",
-            label: "Erase Pitch Tool",
+            label: getEditorText("ピッチ削除ツール", "Erase Pitch Tool"),
             onClick: () => {
               contextMenu.value?.hide();
               void store.actions.SET_SEQUENCER_PITCH_TOOL({
@@ -1229,7 +1210,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
   const baseMenuItems: ContextMenuItemData[] = [
     {
       type: "button",
-      label: "Copy",
+      label: getEditorText("コピー", "Copy"),
       onClick: () => {
         contextMenu.value?.hide();
         void store.actions.COPY_NOTES_TO_CLIPBOARD();
@@ -1239,7 +1220,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
     },
     {
       type: "button",
-      label: "Cut",
+      label: getEditorText("切り取り", "Cut"),
       onClick: () => {
         contextMenu.value?.hide();
         void store.actions.COMMAND_CUT_NOTES_TO_CLIPBOARD();
@@ -1249,7 +1230,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
     },
     {
       type: "button",
-      label: "Paste",
+      label: getEditorText("貼り付け", "Paste"),
       onClick: () => {
         contextMenu.value?.hide();
         void store.actions.COMMAND_PASTE_NOTES_FROM_CLIPBOARD();
@@ -1259,7 +1240,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
     { type: "separator" },
     {
       type: "button",
-      label: "Select All",
+      label: getEditorText("すべて選択", "Select All"),
       onClick: () => {
         contextMenu.value?.hide();
         void store.actions.SELECT_ALL_NOTES_IN_TRACK({
@@ -1270,7 +1251,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
     },
     {
       type: "button",
-      label: "Deselect",
+      label: getEditorText("選択解除", "Deselect"),
       onClick: () => {
         contextMenu.value?.hide();
         void store.actions.DESELECT_ALL_NOTES();
@@ -1281,7 +1262,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
     { type: "separator" },
     {
       type: "button",
-      label: "Quantize",
+      label: getEditorText("クオンタイズ", "Quantize"),
       onClick: () => {
         contextMenu.value?.hide();
         void store.actions.COMMAND_QUANTIZE_SELECTED_NOTES();
@@ -1292,7 +1273,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
     { type: "separator" },
     {
       type: "button",
-      label: "Delete",
+      label: getEditorText("削除", "Delete"),
       onClick: () => {
         contextMenu.value?.hide();
         void store.actions.COMMAND_REMOVE_SELECTED_NOTES();
@@ -1315,40 +1296,44 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
 .score-sequencer {
   backface-visibility: hidden;
   display: grid;
-  grid-template-rows: 40px 1fr;
-  grid-template-columns: 48px 1fr;
+  grid-template-rows: auto 40px 1fr;
+  grid-template-columns: v-bind("`${SEQUENCER_KEYS_WIDTH}px`") 1fr;
   position: relative;
 }
 
-.sequencer-corner {
+.sequencer-edit-toolbar {
   grid-row: 1;
+  grid-column: 1 / -1;
+}
+
+.sequencer-corner {
+  grid-row: 2;
   grid-column: 1;
   background: var(--scheme-color-song-ruler-surface);
-  border-radius: 8px 0 0 0;
 }
 
 .sequencer-ruler {
-  grid-row: 1;
+  grid-row: 2;
   grid-column: 2;
 }
 
 .sequencer-keys {
-  grid-row: 2;
+  grid-row: 3;
   grid-column: 1;
 }
 
 .sequencer-grid {
-  grid-row: 2;
+  grid-row: 3;
   grid-column: 2;
 }
 
 .sequencer-character-portrait {
-  grid-row: 2;
+  grid-row: 3;
   grid-column: 2;
 }
 
 .sequencer-guideline-container {
-  grid-row: 2;
+  grid-row: 3;
   grid-column: 2;
   position: relative;
   overflow: hidden;
@@ -1363,7 +1348,7 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
 }
 
 .sequencer-body {
-  grid-row: 2;
+  grid-row: 3;
   grid-column: 2;
   backface-visibility: hidden;
   overflow: auto;
@@ -1380,12 +1365,12 @@ const contextMenuData = computed<ContextMenuItemData[]>(() => {
 }
 
 .sequencer-pitch {
-  grid-row: 2;
+  grid-row: 3;
   grid-column: 2;
 }
 
 .sequencer-overlay {
-  grid-row: 2;
+  grid-row: 3;
   grid-column: 2;
   position: relative;
   overflow: hidden;
